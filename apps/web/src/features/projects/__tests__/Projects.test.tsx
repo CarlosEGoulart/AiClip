@@ -5,6 +5,7 @@ import { CreateProjectForm } from '../components/CreateProjectForm';
 import { ProjectCard } from '../components/ProjectCard';
 import { ProjectList } from '../components/ProjectList';
 import type { Project } from '../types';
+import { MemoryRouter } from 'react-router-dom';
 
 // Mock the API module
 vi.mock('../api', () => ({
@@ -228,28 +229,30 @@ describe('useProjects hook', () => {
 describe('CreateProjectForm', () => {
   it('renders with input and submit button', () => {
     render(
-      <CreateProjectForm
+      <MemoryRouter>
+        <CreateProjectForm
         onSubmit={vi.fn()}
         validationErrors={{}}
         error={null}
-      />,
+      /></MemoryRouter>,
     );
     expect(screen.getByLabelText('Project Name')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create Project' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeInTheDocument();
   });
 
   it('calls onSubmit with the project name', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(
-      <CreateProjectForm
+      <MemoryRouter>
+        <CreateProjectForm
         onSubmit={onSubmit}
         validationErrors={{}}
         error={null}
-      />,
+      /></MemoryRouter>,
     );
 
     fireEvent.change(screen.getByLabelText('Project Name'), { target: { value: 'My Project' } });
-    fireEvent.submit(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.submit(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith('My Project', undefined);
@@ -259,16 +262,17 @@ describe('CreateProjectForm', () => {
   it('clears input on successful submission', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(
-      <CreateProjectForm
+      <MemoryRouter>
+        <CreateProjectForm
         onSubmit={onSubmit}
         validationErrors={{}}
         error={null}
-      />,
+      /></MemoryRouter>,
     );
 
     const input = screen.getByLabelText('Project Name');
     fireEvent.change(input, { target: { value: 'My Project' } });
-    fireEvent.submit(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.submit(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(input).toHaveValue('');
@@ -277,11 +281,12 @@ describe('CreateProjectForm', () => {
 
   it('shows validation errors', () => {
     render(
-      <CreateProjectForm
+      <MemoryRouter>
+        <CreateProjectForm
         onSubmit={vi.fn()}
         validationErrors={{ name: ['The name field is required.'] }}
         error={null}
-      />,
+      /></MemoryRouter>,
     );
 
     expect(screen.getByText('The name field is required.')).toBeInTheDocument();
@@ -290,11 +295,12 @@ describe('CreateProjectForm', () => {
 
   it('shows error message', () => {
     render(
-      <CreateProjectForm
+      <MemoryRouter>
+        <CreateProjectForm
         onSubmit={vi.fn()}
         validationErrors={{}}
         error="Server error"
-      />,
+      /></MemoryRouter>,
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('Server error');
@@ -302,16 +308,17 @@ describe('CreateProjectForm', () => {
 
   it('disables form when disabled prop is true', () => {
     render(
-      <CreateProjectForm
+      <MemoryRouter>
+        <CreateProjectForm
         onSubmit={vi.fn()}
         validationErrors={{}}
         error={null}
         disabled
-      />,
+      /></MemoryRouter>,
     );
 
     expect(screen.getByLabelText('Project Name')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Create Project' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeDisabled();
   });
 });
 
@@ -379,7 +386,7 @@ describe('ProjectList', () => {
       <ProjectList projects={[]} onDelete={vi.fn()} loading={true} />,
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading projects...');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading projects…');
   });
 
   it('shows empty state when no projects', () => {

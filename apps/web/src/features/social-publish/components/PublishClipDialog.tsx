@@ -147,7 +147,7 @@ export function PublishClipDialog({
 
   return (
     <div
-      className="publish-dialog-overlay"
+      className="publish-dashboard publish-dialog-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="publish-dialog-title"
@@ -168,7 +168,7 @@ export function PublishClipDialog({
             className="publish-dialog-close"
             aria-label="Close dialog"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <svg className="publish-dialog-close-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -184,7 +184,7 @@ export function PublishClipDialog({
           <>
             <form onSubmit={handleSubmit} className="publish-dialog-form">
               <div className="form-group">
-                <label htmlFor="publish-platform" className="form-label">
+                <label htmlFor="publish-platform" className="form-label label">
                   Platform
                 </label>
                 <div
@@ -198,17 +198,19 @@ export function PublishClipDialog({
               </div>
 
               <div className="form-group">
-                <label htmlFor="publish-title" className="form-label">
+                <label htmlFor="publish-title" className="form-label label">
                   Title
                 </label>
                 <input
                   id="publish-title"
+                  name="title"
                   ref={titleInputRef}
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="form-input"
-                  placeholder="Enter a title for your video"
+                  className="form-input input-field"
+                  placeholder="Enter a title for your video…"
+                  autoComplete="off"
                   maxLength={255}
                   required
                   aria-required="true"
@@ -216,22 +218,24 @@ export function PublishClipDialog({
               </div>
 
               <div className="form-group">
-                <label htmlFor="publish-description" className="form-label">
+                <label htmlFor="publish-description" className="form-label label">
                   Description
                 </label>
                 <textarea
                   id="publish-description"
+                  name="description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="form-textarea"
-                  placeholder="Optional description"
+                  className="form-textarea input-field"
+                  placeholder="Optional description…"
+                  autoComplete="off"
                   maxLength={1000}
                   rows={3}
                 />
               </div>
 
               {formError && (
-                <div className="form-error" role="alert">
+                <div className="form-error field-error" role="alert">
                   {formError}
                 </div>
               )}
@@ -258,7 +262,7 @@ export function PublishClipDialog({
             </form>
 
             {error && (
-              <div className="dialog-error" role="alert">
+              <div className="dialog-error alert alert--error" role="alert">
                 {error}
               </div>
             )}

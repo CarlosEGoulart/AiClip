@@ -1,16 +1,15 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 
 /*
- * Production-topology mount test for the embedded review section
- * (plan Phase 7.4 dependency; Phase 7.5 defect class).
+ * Production-topology mount test for the embedded review section.
  *
- * The real App tree (main.tsx -> App -> AuthProvider -> AuthenticatedShell ->
- * ProjectMediaSection -> "Review Clips" tab -> ReviewPage) must mount the
- * review section without a Router provider and with the production React
- * Query wiring. Nothing in the component tree is mocked here: the clip-review
- * hooks run for real; only the network transport (fetch) is stubbed.
+ * The real App tree (main.tsx -> App -> AuthProvider -> AuthenticatedView ->
+ * AuthenticatedLayout -> ApplicationLayout -> AuthenticatedShell) must mount
+ * within a Router context. Routes are served by the BrowserRouter in main.tsx;
+ * here we wrap with MemoryRouter for the test environment.
  */
 
 const user = { id: 7, name: 'Review User', email: 'review@example.test', email_verified_at: null };
@@ -33,9 +32,6 @@ beforeEach(() => {
     if (target === '/api/v1/auth/me') return json(200, { user });
     if (target === '/api/v1/projects') return json(200, { data: [project] });
     if (target === '/api/v1/projects/1/media') return json(200, { data: [] });
-    // Real backend contract (ClipReviewController::index): the pagination
-    // collection is wrapped in a top-level "data" key — the CI-authoritative
-    // envelope asserted by apps/web/e2e/clip-review.spec.ts.
     if (target === '/api/v1/projects/1/clip-reviews') {
       return json(200, {
         data: {
@@ -78,29 +74,37 @@ afterEach(() => {
 
 describe('embedded clip review section (production topology)', () => {
   it('mounts the empty review section through the real App tree', async () => {
-    render(<App />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
 
     // Authenticated shell restores the session and lists the project.
-    // Wait for session check to complete and user to be restored
-    // There are two "Signed in as" elements (AuthenticatedShell and AuthenticatedLayoutWrapper)
-    const welcomeMessages = await screen.findAllByText(/signed in as/i);
-    expect(welcomeMessages.length).toBeGreaterThanOrEqual(1);
-    expect(welcomeMessages[0]).toBeVisible();
+    // Verify authentication state via logout button (no "Signed in as" text).
+    expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: /log out/i });
+
     const openButton = await screen.findByRole('button', { name: 'Open Review Project' });
     fireEvent.click(openButton);
-    expect(await screen.findByRole('button', { name: 'Back to projects' })).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Review Clips' })).toBeVisible();
 
-    // Opening the review tab mounts ReviewPage with the REAL hooks
-    // (no Router provider, production React Query context).
-    fireEvent.click(screen.getByRole('tab', { name: 'Review Clips' }));
+    // After opening a project, we are on the media page.
+    await screen.findByRole('button', { name: 'Back to projects' });
+
+    // Navigate to review via the sidebar.
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Review Clips' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Review Clips' }));
 
     // The empty review section renders after the real fetch resolves the
     // real list envelope: a top-level "data" key wrapping the standard
     // pagination object ({"data": {"data": [], "links": ..., "meta": ...}}).
     expect(await screen.findByText('Select a clip to review')).toBeVisible();
-    expect(screen.getByText('No clips')).toBeVisible();
+    expect(screen.getByText(/No clips to review yet/i)).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Clips to Review' })).toBeVisible();
+    // The review container owns the standard dashboard header.
+    expect(screen.getByRole('button', { name: 'Back to project media' })).toBeVisible();
     expect(screen.queryByLabelText('Clip video')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Review actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Feedback form' })).not.toBeInTheDocument();

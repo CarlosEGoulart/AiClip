@@ -31,7 +31,7 @@ function PlatformIcon({ platform }: { platform: string }) {
   if (platform === 'instagram') {
     return (
       <svg
-        className="w-4 h-4"
+        className="card-platform-icon"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -49,7 +49,7 @@ function PlatformIcon({ platform }: { platform: string }) {
   if (platform === 'tiktok') {
     return (
       <svg
-        className="w-4 h-4"
+        className="card-platform-icon"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -61,7 +61,7 @@ function PlatformIcon({ platform }: { platform: string }) {
 
   // YouTube icon (default)
   return (
-    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="card-platform-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M10 15h5.2l-4-5v5zM10 5L4.2 10v4l5.2 5V10z" />
     </svg>
   );
@@ -98,7 +98,7 @@ export function PublishCard({ publish }: PublishCardProps) {
           className="card-video-link"
           aria-label={`View on ${publish.platform_label}`}
         >
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <svg className="card-video-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 15h5.2l-4-5v5zM10 5L4.2 10v4l5.2 5V10z" />
           </svg>
           View on {publish.platform_label}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import type { ValidationErrors } from '../types';
+import { useNavigate } from 'react-router-dom';
 
 interface CreateProjectFormProps {
   onSubmit: (name: string, description?: string) => Promise<boolean>;
@@ -9,6 +10,7 @@ interface CreateProjectFormProps {
 }
 
 export function CreateProjectForm({ onSubmit, validationErrors, error, disabled }: CreateProjectFormProps) {
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,11 +32,12 @@ export function CreateProjectForm({ onSubmit, validationErrors, error, disabled 
 
     setIsSubmitting(true);
     const success = await onSubmit(name, description || undefined);
+    setIsSubmitting(false);
     if (success) {
       setName('');
       setDescription('');
+      navigate('/projects');
     }
-    setIsSubmitting(false);
   };
 
   const isLoading = isSubmitting;
@@ -99,9 +102,23 @@ export function CreateProjectForm({ onSubmit, validationErrors, error, disabled 
         )}
       </div>
 
-      <button type="submit" disabled={isDisabled}>
-        {isLoading ? 'Creating...' : 'Create Project'}
-      </button>
+      <div className="form-actions">
+        <button
+          type="button"
+          onClick={() => navigate('/projects')}
+          disabled={isDisabled}
+          className="cancel-button"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={isDisabled}
+          className="submit-button"
+        >
+          {isLoading ? 'Creating…' : 'Create project'}
+        </button>
+      </div>
     </form>
   );
 }

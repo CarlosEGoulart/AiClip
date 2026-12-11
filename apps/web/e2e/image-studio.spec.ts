@@ -1,6 +1,6 @@
 import { test, expect, type APIResponse, type Page, type Response } from '@playwright/test'
 import { trackCleanliness, expectClean } from './track-cleanliness'
-import { registerUser } from './helpers/auth'
+import { registerUser, openNavigationIfCompact } from './helpers/auth'
 
 function uniqueEmail() {
   return `e2e-image-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.example.com`
@@ -9,7 +9,7 @@ function uniqueEmail() {
 type ImageStudioFocusTarget = { key: string; selector: string }
 
 const IMAGE_STUDIO_FOCUS_TARGETS: ImageStudioFocusTarget[] = [
-  { key: 'image-studio-tab', selector: '#image-studio-tab' },
+  { key: 'image-studio-nav', selector: '.nav-item[aria-label="Image Studio"]' },
   { key: 'prompt', selector: '#image-prompt' },
   { key: 'style-preset', selector: '#image-style-preset' },
   { key: 'dimensions', selector: '#image-dimensions' },
@@ -18,7 +18,9 @@ const IMAGE_STUDIO_FOCUS_TARGETS: ImageStudioFocusTarget[] = [
 ]
 
 async function switchToRegister(page: Page) {
-  await page.goto('/')
+  // The guest landing at "/" is the marketing hero; auth forms live at
+  // "/login" (redesign of issue #158).
+  await page.goto('/login')
   const registerHeading = page.getByRole('heading', { name: 'Create your workspace' })
   if (await registerHeading.isVisible().catch(() => false)) return
   await page.getByRole('button', { name: 'Create one' }).click()
@@ -26,13 +28,17 @@ async function switchToRegister(page: Page) {
 }
 
 async function createProjectViaUi(page: Page, projectName: string): Promise<number> {
+  // The redesign (issue #158) moved project creation to its own route.
+  await page.goto('/projects/create')
+  await expect(page.getByLabel('Project Name')).toBeVisible()
   await page.getByLabel('Project Name').fill(projectName)
   const created = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/api/v1/projects' &&
       response.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: 'Create Project' }).click()
+  // Exact lowercase-p label: the sidebar item is "Create Project" (capital P).
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
   const projectResponse = await created
   expect(projectResponse.status()).toBe(201)
   const body = await projectResponse.json()
@@ -44,13 +50,16 @@ async function createProjectViaUi(page: Page, projectName: string): Promise<numb
 async function openProject(page: Page, projectName: string) {
   await page.getByRole('button', { name: `Open ${projectName}` }).click()
   await expect(page.getByRole('button', { name: 'Back to projects' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Image Studio' })).toBeVisible()
+  // The media page opens first and names the screen with the project title.
+  await expect(page.getByRole('heading', { level: 1, name: projectName })).toBeVisible()
 }
 
 async function openImageStudioTab(page: Page): Promise<Response> {
   const imagesSeen = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/v1/images' && response.request().method() === 'GET')
-  await page.getByRole('tab', { name: 'Image Studio' }).click()
+  // Image Studio moved from a project tab to the sidebar navigation.
+  await openNavigationIfCompact(page)
+  await page.getByRole('button', { name: 'Image Studio', exact: true }).click()
   const response = await imagesSeen
   expect(response.status()).toBe(200)
 
@@ -110,7 +119,10 @@ async function runGenerateFlow(page: Page) {
   await expect(page.getByText('1080 × 1920')).toBeVisible()
   await expect(page.getByText(/KB/)).toBeVisible()
   await expect(page.getByRole('list', { name: 'Generated images' }).getByText(PROMPT)).toBeVisible()
-  await expect(page.getByRole('listitem')).toHaveCount(1)
+  // Scope to the gallery: the sidebar navigation also renders list items.
+  await expect(
+    page.getByRole('list', { name: 'Generated images' }).getByRole('listitem'),
+  ).toHaveCount(1)
 
   const generatedItem = refetchBody.data.data[0]
   expect(typeof generatedItem.download_url).toBe('string')
@@ -120,10 +132,13 @@ async function runGenerateFlow(page: Page) {
 
   const preview = page.getByRole('img', { name: /^Generated image:/ })
   await expect(preview).toBeVisible()
-  const naturalWidth = await preview.evaluate(
-    (element: HTMLImageElement) => element.naturalWidth,
-  )
-  await expect(naturalWidth).toBeGreaterThan(0)
+  // The bitmap decodes after the element paints: poll instead of reading
+  // naturalWidth once, which races on slower viewports.
+  await expect
+    .poll(() => preview.evaluate((element: HTMLImageElement) => element.naturalWidth), {
+      timeout: 10000,
+    })
+    .toBeGreaterThan(0)
 
   const downloadLink = page.getByRole('link', { name: 'Download image' })
   await expect(downloadLink).toHaveAttribute('href', /api\/v1\/images\/\d+\/download/)
@@ -140,7 +155,9 @@ async function cleanupProject(page: Page, projectName: string) {
 }
 
 async function waitForAuthReady(page: Page) {
-  await page.goto('/')
+  // The guest landing at "/" is the marketing hero; auth forms live at
+  // "/login" (redesign of issue #158).
+  await page.goto('/login')
   await expect(
     page.getByRole('heading', { name: 'Sign in to your workspace' }).or(page.getByRole('heading', { name: 'Create your workspace' })),
   ).toBeVisible({ timeout: 15000 })
@@ -234,7 +251,6 @@ test.describe('Image Studio (embedded)', () => {
       const height = (selector: string) =>
         document.querySelector(selector)?.getBoundingClientRect().height ?? 0
       return {
-        'image-studio-tab': height('#image-studio-tab'),
         prompt: height('#image-prompt'),
         'style-preset': height('#image-style-preset'),
         dimensions: height('#image-dimensions'),
@@ -248,7 +264,9 @@ test.describe('Image Studio (embedded)', () => {
       expect(height, `${control} touch-target height`).toBeGreaterThanOrEqual(44)
     }
 
-    await page.getByRole('tab', { name: 'Image Studio' }).click()
+    // Sidebar navigation (redesign removed the project tabs).
+    await openNavigationIfCompact(page)
+    await page.getByRole('button', { name: 'Image Studio', exact: true }).click()
     const focusVisible: Record<string, boolean> = {}
     const recordFocusedTarget = () =>
       page.evaluate((targets: FocusTarget[]) => {
@@ -272,7 +290,7 @@ test.describe('Image Studio (embedded)', () => {
 
     for (
       let i = 0;
-      i < 8 && Object.keys(focusVisible).length < IMAGE_STUDIO_FOCUS_TARGETS.length;
+      i < 30 && Object.keys(focusVisible).length < IMAGE_STUDIO_FOCUS_TARGETS.length;
       i++
     ) {
       await page.keyboard.press('Tab')

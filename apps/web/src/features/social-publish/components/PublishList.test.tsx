@@ -44,15 +44,23 @@ afterEach(() => {
 });
 
 describe('PublishList', () => {
-  it('renders loading skeletons', () => {
-    render(<PublishList publishes={[]} loading={true} />);
+  it('renders loading skeletons in the system dashboard shell', () => {
+    const { container } = render(<PublishList publishes={[]} loading={true} />);
     const skeletons = document.querySelectorAll('.publish-skeleton');
     expect(skeletons).toHaveLength(3);
+    expect(container.querySelector('section.dashboard.publish-dashboard')).toBeInTheDocument();
+    expect(container.querySelector('.dashboard-header .dashboard-title')).toHaveTextContent(
+      'Publishes',
+    );
+    expect(container.querySelector('.publish-page')).not.toBeInTheDocument();
   });
 
-  it('renders empty state', () => {
-    render(<PublishList publishes={[]} loading={false} />);
+  it('renders empty state with the global empty-state classes', () => {
+    const { container } = render(<PublishList publishes={[]} loading={false} />);
     expect(screen.getByText('No publishes yet')).toBeInTheDocument();
+    expect(container.querySelector('.empty-state')).toBeInTheDocument();
+    expect(container.querySelector('.empty-state-title')).toHaveTextContent('No publishes yet');
+    expect(container.querySelector('.empty-state-text')).toBeInTheDocument();
   });
 
   it('renders list of cards', () => {

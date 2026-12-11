@@ -8,6 +8,7 @@ import { FeedbackForm } from './FeedbackForm';
 import { PublishClipDialog } from '../../social-publish/components/PublishClipDialog';
 import { usePublishClip } from '../../social-publish/hooks';
 import { useSocialConnections } from '../../social/hooks';
+import '../design-tokens.css';
 
 /*
  * Deep-linking uses the native History API because the production tree has no
@@ -32,11 +33,11 @@ function writeClipReviewIdParam(clipReviewId: number): void {
   window.history.replaceState(window.history.state, '', url);
 }
 
-const statusColors: Record<string, { bg: string; text: string }> = {
-  pending: { bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-gray-700 dark:text-gray-300' },
-  approved: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-400' },
-  rejected: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-400' },
-  needs_changes: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-700 dark:text-orange-400' },
+const statusClasses: Record<string, string> = {
+  pending: 'review-sidebar-item-status--pending',
+  approved: 'review-sidebar-item-status--approved',
+  rejected: 'review-sidebar-item-status--rejected',
+  needs_changes: 'review-sidebar-item-status--needs_changes',
 };
 
 const statusLabels: Record<string, string> = {
@@ -48,14 +49,10 @@ const statusLabels: Record<string, string> = {
 
 interface ReviewPageProps {
   projectId: number;
-  projectName: string;
-  onBack: () => void;
 }
 
 export const ReviewPage: React.FC<ReviewPageProps> = ({
   projectId,
-  projectName,
-  onBack,
 }) => {
   const [selectedClipReviewId, setSelectedClipReviewId] = useState<number | null>(null);
   const [hasUnsavedFeedback, setHasUnsavedFeedback] = useState(false);
@@ -187,30 +184,6 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
       <a href="#main-content" className="review-skip-link">
         Skip to main content
       </a>
-      <header className="review-header">
-        <div className="review-header-inner">
-          <div className="review-header-bar">
-            <div className="review-header-start">
-              <button
-                onClick={onBack}
-                className="review-back-button"
-                aria-label="Back to project"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <div>
-                <h1 className="review-title">{projectName}</h1>
-                <p className="review-counter">
-                  {selectedClipReview ? `Clip ${selectedIndex + 1} of ${clipReviews.length}` : 'No clips'}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
       <main id="main-content" className="review-main">
         <div className="review-layout">
           <div className="review-layout-primary">
@@ -221,7 +194,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
                   poster={selectedClipReview.thumbnail_url || undefined}
                 />
 
-                <div className="bg-gray-100 dark:bg-gray-800/50 rounded-xl p-6 space-y-6">
+                <div className="review-actions-panel">
                   <ReviewActions
                     currentStatus={selectedClipReview.status}
                     onStatusChange={handleStatusChange}
@@ -239,8 +212,8 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
                     />
                   ) : selectedClipReview.status === 'approved' ? (
                     <>
-                      <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                        <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
+                      <div className="review-note">
+                        <p className="review-note-text">
                           Feedback is optional for approved clips. You can add feedback after approving if needed.
                         </p>
                       </div>
@@ -251,7 +224,7 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
                             setPublishDialogOpen(true);
                           }}
                           disabled={publishPending}
-                          className="btn btn-primary w-full"
+                          className="btn btn-primary review-publish-button"
                           aria-label="Publish to YouTube"
                         >
                           {publishPending ? 'Publishing…' : 'Publish to YouTube'}
@@ -259,16 +232,16 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
                       )}
                     </>
                   ) : (
-                    <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                      <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
+                    <div className="review-note">
+                      <p className="review-note-text">
                         Publish to YouTube once this clip is approved.
                       </p>
                     </div>
                   )}
 
                   {publishError && (
-                    <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg" role="alert">
-                      <p className="text-red-700 dark:text-red-400 text-sm">{publishError}</p>
+                    <div className="review-alert" role="alert">
+                      <p className="review-alert-text">{publishError}</p>
                     </div>
                   )}
 
@@ -281,25 +254,31 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
                     error={publishError}
                   />
 
-                  <div className="grid grid-cols-2 gap-4 pt-6">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        Duration: <span className="font-normal tabular-nums">{Math.floor(selectedClipReview.duration_ms / 60000)}:{String(Math.floor((selectedClipReview.duration_ms % 60000) / 1000)).padStart(2, '0')}</span>
+                  <div className="review-metrics">
+                    <div className="review-metric">
+                      <p className="review-metric-label">Duration</p>
+                      <p className="review-metric-value">
+                        {Math.floor(selectedClipReview.duration_ms / 60000)}:{String(
+                          Math.floor((selectedClipReview.duration_ms % 60000) / 1000),
+                        ).padStart(2, '0')}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        Resolution: <span className="font-normal tabular-nums">{selectedClipReview.width}×{selectedClipReview.height}</span>
+                    <div className="review-metric">
+                      <p className="review-metric-label">Resolution</p>
+                      <p className="review-metric-value">
+                        {selectedClipReview.width}×{selectedClipReview.height}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        Candidate: <span className="font-normal">#{selectedClipReview.candidate_index + 1}</span>
+                    <div className="review-metric">
+                      <p className="review-metric-label">Candidate</p>
+                      <p className="review-metric-value">
+                        #{selectedClipReview.candidate_index + 1}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                        Render Profile: <span className="font-normal">{selectedClipReview.render_profile_version}</span>
+                    <div className="review-metric">
+                      <p className="review-metric-label">Render Profile</p>
+                      <p className="review-metric-value">
+                        {selectedClipReview.render_profile_version}
                       </p>
                     </div>
                   </div>
@@ -315,47 +294,44 @@ export const ReviewPage: React.FC<ReviewPageProps> = ({
           <div className="review-layout-secondary">
             <div className="review-sidebar">
               <h2 className="review-sidebar-title">Clips to Review</h2>
-              <div className="space-y-3" role="list" aria-label="Clip review list">
+              {clipReviews.length === 0 ? (
+                <p className="review-list-empty-text">
+                  No clips to review yet. Upload a video and render a clip to create candidates.
+                </p>
+              ) : (
+              <ul className="review-sidebar-list" aria-label="Clip review list">
                 {clipReviews.map((clipReview, index) => {
-                  const statusColor = statusColors[clipReview.status] || statusColors.pending;
+                  const statusClass = statusClasses[clipReview.status] || statusClasses.pending;
                   const isSelected = clipReview.id === selectedClipReviewId;
 
                   return (
-                    <button
-                      key={clipReview.id}
-                      onClick={() => {
-                        setSelectedClipReviewId(clipReview.id);
-                        writeClipReviewIdParam(clipReview.id);
-                      }}
-                      className={`
-                        w-full text-left p-4 rounded-lg border-2 transition-colors
-                        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900
-                        ${isSelected
-                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                          : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-700/50'}
-                      `}
-                      aria-current={isSelected ? 'true' : 'false'}
-                      role="listitem"
-                      style={{ touchAction: 'manipulation' }}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-gray-900 dark:text-white">
-                          Clip {index + 1}
-                        </span>
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-sm font-medium ${statusColor.bg} ${statusColor.text}`}
-                        >
-                          {statusLabels[clipReview.status]}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
-                        <span className="tabular-nums">#{clipReview.candidate_index + 1}</span>
-                        <span className="tabular-nums">{Math.floor(clipReview.duration_ms / 60000)}:{String(Math.floor((clipReview.duration_ms % 60000) / 1000)).padStart(2, '0')}</span>
-                      </div>
-                    </button>
+                    <li key={clipReview.id}>
+                      <button
+                        onClick={() => {
+                          setSelectedClipReviewId(clipReview.id);
+                          writeClipReviewIdParam(clipReview.id);
+                        }}
+                        className={`review-sidebar-item${isSelected ? ' review-sidebar-item--selected' : ''}`}
+                        aria-current={isSelected ? 'true' : 'false'}
+                      >
+                        <div className="review-sidebar-item-header">
+                          <span className="review-sidebar-item-title">
+                            Clip {index + 1}
+                          </span>
+                          <span className={`review-sidebar-item-status ${statusClass}`}>
+                            {statusLabels[clipReview.status]}
+                          </span>
+                        </div>
+                        <div className="review-sidebar-item-meta">
+                          <span className="review-sidebar-item-number">#{clipReview.candidate_index + 1}</span>
+                          <span className="review-sidebar-item-number">{Math.floor(clipReview.duration_ms / 60000)}:{String(Math.floor((clipReview.duration_ms % 60000) / 1000)).padStart(2, '0')}</span>
+                        </div>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
+              )}
             </div>
           </div>
         </div>

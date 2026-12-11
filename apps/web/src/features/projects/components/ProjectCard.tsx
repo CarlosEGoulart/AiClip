@@ -49,7 +49,7 @@ export function ProjectCard({ project, onDelete, onSelect }: ProjectCardProps) {
               className="delete-confirm-button"
               aria-label={`Confirm delete ${project.name}`}
             >
-              {deleting ? 'Deleting...' : 'Yes, delete'}
+              {deleting ? 'Deleting…' : 'Yes, delete'}
             </button>
             <button
               onClick={() => setConfirming(false)}

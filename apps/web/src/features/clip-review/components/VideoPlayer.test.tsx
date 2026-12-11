@@ -163,14 +163,13 @@ describe('VideoPlayer', () => {
     expect(screen.getByLabelText(/volume/i)).toBeInTheDocument();
   });
 
-  it('has visible focus styles on buttons', () => {
+  it('uses the scoped control button styles', () => {
     render(<VideoPlayer videoUrl={videoUrl} />);
     const video = screen.getByRole('region', { name: /video player/i }).querySelector('video') as HTMLVideoElement;
     fireEvent(video, new Event('canplay'));
 
     const playButton = screen.getByRole('button', { name: /play/i });
-    expect(playButton).toHaveClass('focus:outline-none');
-    expect(playButton).toHaveClass('focus:ring-2');
+    expect(playButton).toHaveClass('video-player-control-button');
   });
 
   it('calls onLoad callback when video loads', async () => {
@@ -203,11 +202,10 @@ describe('VideoPlayer', () => {
     const playerRegion = screen.getByRole('region', { name: /video player/i });
     const controls = playerRegion.querySelector('[role="group"]');
 
-    // Initially hidden (opacity-0)
-    expect(controls).toHaveClass('opacity-0');
+    expect(controls).toHaveClass('video-player-controls');
+    expect(controls).not.toHaveClass('video-player-controls--visible');
 
-    // On mouse enter, controls should appear
     fireEvent.mouseEnter(playerRegion);
-    expect(controls).toHaveClass('opacity-100');
+    expect(controls).toHaveClass('video-player-controls--visible');
   });
 });

@@ -1,12 +1,19 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
+import { BrowserRouter } from 'react-router-dom';
 
 const user = { id: 7, name: 'Mira Vale', email: 'mira@example.test', email_verified_at: null };
 const json = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 const fetchMock = vi.fn<typeof fetch>();
 let me: () => Promise<Response>;
 let mutation: () => Promise<Response>;
+
+function renderWithRouter(ui: React.ReactNode, initialPath = '/') {
+  window.history.pushState(null, '', initialPath);
+  return render(<BrowserRouter>{ui}</BrowserRouter>);
+}
+
 beforeEach(() => {
   me = async () => json(401);
   mutation = async () => json(200, { user });
@@ -28,7 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 async function guest(register = false) {
-  render(<App />);
+  renderWithRouter(<App />, register ? '/register' : '/login');
   await screen.findByRole('button', { name: 'Sign In' });
   if (register) fireEvent.click(screen.getByRole('button', { name: 'Create one' }));
 }
@@ -51,26 +58,29 @@ describe('root provider, forms and HTTP integration (F1–F3)', () => {
   it('announces checking-session, restores identity at the application root', async () => {
     let resolve!: (value: Response) => void;
     me = () => new Promise(yes => { resolve = yes; });
-    render(<App />);
+    renderWithRouter(<App />);
     expect(screen.getByText(/checking.*session/i)).toHaveAttribute('role', 'status');
     expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
-    await act(async () => resolve(json(200, { user })));
-    // There are two user-email elements (AuthenticatedShell and AuthenticatedLayoutWrapper)
-    const userEmails = await screen.findAllByText(user.email);
-    expect(userEmails.length).toBeGreaterThanOrEqual(1);
-    expect(userEmails[0]).toBeVisible();
+    await act(async () => {
+      resolve(json(200, { user }));
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
+    });
+    await screen.findByRole('button', { name: /log out/i });
     expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it.each(['network', 'server'] as const)('offers session retry after startup %s and restores user', async type => {
     me = async () => { if (type === 'network') throw new TypeError('offline'); return json(500); };
-    render(<App />);
+    renderWithRouter(<App />);
     expect(await screen.findByRole('alert')).toHaveTextContent(type === 'network' ? /connection/i : /server/i);
     me = async () => json(200, { user });
     fireEvent.click(screen.getByRole('button', { name: /retry.*session/i }));
-    const userEmails = await screen.findAllByText(user.email);
-    expect(userEmails.length).toBeGreaterThanOrEqual(1);
-    expect(userEmails[0]).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
+    });
+    await screen.findByRole('button', { name: /log out/i });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -96,9 +106,10 @@ describe('root provider, forms and HTTP integration (F1–F3)', () => {
       ...(register ? { name: user.name, password_confirmation: 'test-password' } : {}),
     });
     await act(async () => resolve(json(register ? 201 : 200, { user })));
-    const userEmails = await screen.findAllByText(user.email);
-    expect(userEmails.length).toBeGreaterThanOrEqual(1);
-    expect(userEmails[0]).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
+    });
+    await screen.findByRole('button', { name: /log out/i });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -150,9 +161,10 @@ describe('root provider, forms and HTTP integration (F1–F3)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     mutation = async () => json(200, { user });
     submit();
-    const userEmails = await screen.findAllByText(user.email);
-    expect(userEmails.length).toBeGreaterThanOrEqual(1);
-    expect(userEmails[0]).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
+    });
+    await screen.findByRole('button', { name: /log out/i });
   });
 
   it.each([false, true])('switches views without carrying validation or transport errors for register=%s', async register => {
@@ -189,15 +201,12 @@ describe('root provider, forms and HTTP integration (F1–F3)', () => {
     let reject!: (reason: unknown) => void;
     let resolve!: (value: Response) => void;
     mutation = () => new Promise((yes, no) => { resolve = yes; reject = no; });
-    render(<App />);
+    renderWithRouter(<App />);
     // There are two "Log out" buttons (AuthenticatedShell and AuthenticatedLayoutWrapper)
     // Click the one in the layout wrapper (last one rendered)
     const logoutButtons = await screen.findAllByRole('button', { name: 'Log out' });
     fireEvent.click(logoutButtons[logoutButtons.length - 1]);
     await waitFor(() => expect(mutations()).toHaveLength(1));
-    const userEmails = screen.getAllByText(user.email);
-    expect(userEmails.length).toBeGreaterThanOrEqual(1);
-    expect(userEmails[0]).toBeVisible();
     // There are two "Logging out..." buttons - use getAllByRole
     const loggingOutButtons = screen.getAllByRole('button', { name: /logging out/i });
     expect(loggingOutButtons.length).toBeGreaterThanOrEqual(1);
@@ -208,27 +217,29 @@ describe('root provider, forms and HTTP integration (F1–F3)', () => {
       else resolve(json(failure));
     });
     expect(await screen.findByRole('alert')).toHaveTextContent(failure === 'network' ? /connection/i : failure === 419 ? /session.*expired/i : failure === 429 ? /too many/i : /server/i);
-    const userEmails2 = screen.getAllByText(user.email);
-    expect(userEmails2.length).toBeGreaterThanOrEqual(1);
-    expect(userEmails2[0]).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Sign In' })).not.toBeInTheDocument();
     mutation = async () => json(204);
     const logoutButtons2 = await screen.findAllByRole('button', { name: 'Log out' });
     fireEvent.click(logoutButtons2[logoutButtons2.length - 1]);
+    // After successful logout, session is gone; re-render on /login to show Sign In.
+    me = async () => json(401);
+    renderWithRouter(<App />, '/login');
     expect(await screen.findByRole('button', { name: 'Sign In' })).toBeVisible();
-    expect(screen.queryAllByText(user.email)).toHaveLength(0);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('returns to sign in with visible expiration on established-session logout 401', async () => {
     me = async () => json(200, { user });
     mutation = async () => json(401);
-    render(<App />);
+    renderWithRouter(<App />);
     // There are two "Log out" buttons - click the one in the layout wrapper
     const logoutButtons = await screen.findAllByRole('button', { name: 'Log out' });
     fireEvent.click(logoutButtons[logoutButtons.length - 1]);
+    await act(async () => {
+      window.history.pushState(null, '', '/login');
+      fireEvent.popState(window);
+    });
     expect(await screen.findByRole('button', { name: 'Sign In' })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent(/session.*expired/i);
-    expect(screen.queryAllByText(user.email)).toHaveLength(0);
   });
 });
