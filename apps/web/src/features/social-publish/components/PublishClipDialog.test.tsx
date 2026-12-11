@@ -315,9 +315,9 @@ describe('PublishClipDialog', () => {
     ).toBeTruthy();
   });
 
-  it('aria labels on buttons', () => {
+  it('aria labels on buttons and uses system form controls', () => {
     const onPublish = vi.fn();
-    render(
+    const { container } = render(
       <PublishClipDialog
         isOpen={true}
         onClose={vi.fn()}
@@ -328,6 +328,9 @@ describe('PublishClipDialog', () => {
     expect(screen.getByRole('button', { name: 'Close dialog' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publish to YouTube' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveClass('input-field');
+    expect(screen.getByLabelText('Description')).toHaveClass('input-field');
+    expect(container.querySelector('.publish-dialog-close-icon')).toBeInTheDocument();
   });
 
   it('closes on Escape key', async () => {

@@ -114,7 +114,7 @@ export const FeedbackForm: React.FC<FeedbackFormProps> = ({
   const statusLabel = status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
 
   return (
-    <div className="space-y-4" role="group" aria-label="Feedback form">
+    <div className="review-feedback-form" role="group" aria-label="Feedback form">
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>

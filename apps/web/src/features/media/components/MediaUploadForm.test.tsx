@@ -34,7 +34,7 @@ describe('MediaUploadForm', () => {
 
     const input = screen.getByLabelText('Import from YouTube URL');
     expect(input).toBeInTheDocument();
-    expect(input).toHaveAttribute('type', 'text');
+    expect(input).toHaveAttribute('type', 'url');
     expect(input).toHaveAttribute(
       'placeholder',
       'https://youtu.be/... or https://www.youtube.com/watch?v=...',
@@ -56,10 +56,10 @@ describe('MediaUploadForm', () => {
   it('shows uploading state', () => {
     renderForm({ uploading: true });
 
-    expect(screen.getByText('Uploading...')).toBeInTheDocument();
+    expect(screen.getByText('Uploading…')).toBeInTheDocument();
     expect(screen.getByLabelText('Upload Video')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Uploading...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Importing...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Uploading…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Importing…' })).toBeDisabled();
   });
 
   it('shows error message', () => {
@@ -277,8 +277,8 @@ describe('MediaUploadForm', () => {
   it('disables submit buttons while uploading (loading state)', () => {
     renderForm({ uploading: true });
 
-    expect(screen.getByRole('button', { name: 'Uploading...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Importing...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Uploading…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Importing…' })).toBeDisabled();
     expect(screen.getByLabelText('Upload Video')).toBeDisabled();
     expect(screen.getByLabelText('Import from YouTube URL')).toBeDisabled();
   });

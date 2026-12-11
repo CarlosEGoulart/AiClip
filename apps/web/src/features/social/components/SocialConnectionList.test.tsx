@@ -31,8 +31,8 @@ describe('SocialConnectionList', () => {
   it('renders loading skeletons', () => {
     render(<SocialConnectionList {...defaultProps} loading={true} />);
 
-    // Check for 3 skeleton cards by looking for animated pulse elements
-    const pulseElements = document.querySelectorAll('.animate-pulse');
+    // Check for 3 skeleton cards by looking for the scoped skeleton modifier
+    const pulseElements = document.querySelectorAll('.connection-card--skeleton');
     expect(pulseElements.length).toBeGreaterThanOrEqual(3);
     // Verify the loading state is announced to screen readers
     expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Loading connections');
@@ -42,8 +42,9 @@ describe('SocialConnectionList', () => {
     render(<SocialConnectionList {...defaultProps} connections={[]} />);
 
     expect(screen.getByText('No connections yet')).toBeInTheDocument();
-    expect(screen.getByText('Connect your social accounts to publish content directly from AiClip.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /connect your first account/i })).toBeInTheDocument();
+    // The empty state is intentionally minimal: title and primary action only.
+    expect(screen.queryByText(/publish content directly/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /connect account/i })).toBeInTheDocument();
   });
 
   it('renders list of cards', () => {

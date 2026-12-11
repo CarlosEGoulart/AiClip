@@ -117,10 +117,11 @@ describe('PublishCard', () => {
     expect(link?.getAttribute('target')).toBe('_blank');
   });
 
-  it('renders instagram icon svg', () => {
+  it('renders a semantic, CSS-sized platform icon', () => {
     render(<PublishCard publish={mockInstagramPublish} />);
     const svg = document.querySelector('svg');
-    expect(svg).toBeInTheDocument();
+    expect(svg).toHaveClass('card-platform-icon');
+    expect(svg?.getAttribute('class')).not.toMatch(/\b(?:w|h)-\d+\b/);
   });
 
   it('renders campaign badge when campaign_id is present', () => {

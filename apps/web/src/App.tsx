@@ -1,17 +1,26 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
-import { AuthProvider, useAuth, LoginForm, RegisterForm, AuthenticatedShell } from './features/auth';
+import {
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from 'react-router-dom';
+import { AuthProvider, useAuth, LoginForm, RegisterForm } from './features/auth';
 import { SocialConnections } from './features/social';
 import { PublishList } from './features/social-publish';
 import HealthCheck from './components/HealthCheck';
+import { ApplicationLayout } from './components/layout/ApplicationLayout';
+import { MediaPage } from './features/media/components/MediaPage';
+import { ImageStudioPage } from './features/image-studio/components/ImageStudioPage';
+import { ReviewPageContainer } from './features/clip-review/components/ReviewPageContainer';
+import { HeroPage } from './components/layout/HeroPage';
+import { CreateProjectPage } from './features/projects/components/CreateProjectPage';
+import { AuthenticatedShell } from './features/auth/components/AuthenticatedShell';
 
 /*
- * Shared React Query client for the application's data hooks (the embedded
- * clip-review feature is the first consumer). One root provider keeps a
- * single cache alive across the authenticated session; without it, every
- * React Query hook throws on mount and unmounts the whole application
- * (no error boundary exists — see plan Phase 7.5 defect class).
+ * Shared React Query client for the application's data hooks. One root
+ * provider keeps a single cache alive across the authenticated session.
  */
 const queryClient = new QueryClient();
 
@@ -29,7 +38,6 @@ function AuthEntry() {
   return (
     <div className="auth-page">
       <div className="auth-column">
-        <p className="auth-wordmark">AiClip</p>
 
         <h1 className="auth-headline">
           {view === 'login' ? 'Sign in to your workspace' : 'Create your workspace'}
@@ -101,8 +109,47 @@ function BootstrapErrorView() {
   );
 }
 
-function AuthenticatedView() {
-  const { state, user } = useAuth();
+function GuestRoutes() {
+  const { state } = useAuth();
+  const pathname = useLocation().pathname;
+
+  if (state === 'checking-session') {
+    return <div role="status">Checking session...</div>;
+  }
+
+  if (state === 'network-error' || state === 'server-error') {
+    return <BootstrapErrorView />;
+  }
+
+  // Guest users: hero page at root, login/register forms elsewhere.
+  if (pathname === '/') {
+    return <HeroPage />;
+  }
+
+  return <AuthEntry />;
+}
+
+function AuthenticatedLayout() {
+  return (
+    <Routes>
+      <Route element={<ApplicationLayout />}>
+        <Route index element={<AuthenticatedShell />} />
+        <Route path="projects" element={<AuthenticatedShell />} />
+        <Route path="projects/create" element={<CreateProjectPage />} />
+        <Route path="projects/:projectId/media" element={<MediaPage />} />
+        <Route path="projects/:projectId/review" element={<ReviewPageContainer />} />
+        <Route path="projects/:projectId/image-studio" element={<ImageStudioPage />} />
+        <Route path="projects/:projectId" element={<Navigate to="media" replace />} />
+        <Route path="connections" element={<SocialConnections />} />
+        <Route path="publishes" element={<PublishList />} />
+        <Route path="*" element={<Navigate to="/projects" replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+function AppContent() {
+  const { state } = useAuth();
 
   if (state === 'checking-session') {
     return <div role="status">Checking session...</div>;
@@ -112,81 +159,7 @@ function AuthenticatedView() {
     return <AuthenticatedLayout />;
   }
 
-  if (user && (state === 'network-error' || state === 'server-error')) {
-    return <AuthenticatedLayout />;
-  }
-
-  if (state === 'network-error' || state === 'server-error') {
-    return <BootstrapErrorView />;
-  }
-
-  return <AuthEntry />;
-}
-
-function AuthenticatedLayout() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AuthenticatedLayoutWrapper />}>
-          <Route path="/connections" element={<SocialConnections />} />
-          <Route path="/publishes" element={<PublishList />} />
-          <Route path="/" element={<AuthenticatedShell />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-function AuthenticatedLayoutWrapper() {
-  const location = useLocation();
-  const isConnections = location.pathname === '/connections';
-  const { user, logout, state } = useAuth();
-  const isLoggingOut = state === 'logging-out';
-
-  return (
-    <div className="authenticated-shell">
-      <header className="app-header">
-        {isConnections && (
-          <button
-            onClick={() => window.history.back()}
-            className="back-button"
-            aria-label="Back to dashboard"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-        )}
-        <div className="app-brand">
-          <span className="brand-mark" aria-hidden="true">▋</span>
-          <span className="brand-name">AiClip</span>
-        </div>
-      </header>
-      <div className="app-canvas">
-        <div className="app-user">
-          <p className="user-welcome">
-            Signed in as <strong>{user?.name}</strong>
-          </p>
-          <p className="user-email">{user?.email}</p>
-        </div>
-        <Outlet />
-        {!isConnections && (
-          <button onClick={logout} disabled={isLoggingOut} className="logout-button">
-            {isLoggingOut ? 'Logging out...' : 'Log out'}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function AppContent() {
-  return (
-    <main>
-      <AuthenticatedView />
-    </main>
-  );
+  return <GuestRoutes />;
 }
 
 function App() {

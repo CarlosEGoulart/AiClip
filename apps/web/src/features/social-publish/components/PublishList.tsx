@@ -89,56 +89,31 @@ export function PublishList({
 
   const canPublishCampaign = clipReviewId !== null && platforms.length > 0;
 
-  if (isLoading) {
-    return (
-      <div className="publish-list" aria-label="Loading publishes">
-        {[1, 2, 3].map((i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
-    );
-  }
-
-  const publishListContent = (
+  const listContent = isLoading ? (
     <>
-      {publishes.map((publish) => (
-        <PublishCard key={publish.id} publish={publish} />
+      {[1, 2, 3].map((i) => (
+        <SkeletonCard key={i} />
       ))}
     </>
-  );
-
-  if (publishes.length === 0) {
-    return (
-      <div className="publish-list" aria-label="Publishes list">
-        <div className="publish-empty" role="status" aria-live="polite">
-          <p>No publishes yet</p>
-          <p>Publish your first approved clip to YouTube.</p>
-        </div>
-        {canPublishCampaign && (
-          <button
-            type="button"
-            onClick={() => setCampaignDialogOpen(true)}
-            className="btn btn-primary"
-            aria-label="Publish to Multiple Platforms"
-          >
-            Publish to Multiple Platforms
-          </button>
-        )}
-        {clipReviewId !== null && (
-          <PublishCampaignDialog
-            isOpen={campaignDialogOpen}
-            onClose={() => setCampaignDialogOpen(false)}
-            clipReviewId={clipReviewId}
-            availablePlatforms={platforms as Platform[]}
-            onCampaignCreated={() => setCampaignDialogOpen(false)}
-          />
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="publish-list" aria-label="Publishes list">
+  ) : publishes.length === 0 ? (
+    <div className="empty-state publish-empty" role="status" aria-live="polite">
+      <h2 className="empty-state-title publish-empty-title">No publishes yet</h2>
+      <p className="empty-state-text publish-empty-text">
+        Approve a clip in Review Clips, then publish it to your connected platforms.
+      </p>
+      {canPublishCampaign && (
+        <button
+          type="button"
+          onClick={() => setCampaignDialogOpen(true)}
+          className="btn btn-primary"
+          aria-label="Publish to Multiple Platforms"
+        >
+          Publish to Multiple Platforms
+        </button>
+      )}
+    </div>
+  ) : (
+    <>
       <div className="publish-list-toolbar">
         {canPublishCampaign && (
           <button
@@ -151,7 +126,25 @@ export function PublishList({
           </button>
         )}
       </div>
-      {publishListContent}
+      {publishes.map((publish) => (
+        <PublishCard key={publish.id} publish={publish} />
+      ))}
+    </>
+  );
+
+  return (
+    <section className="dashboard publish-dashboard" aria-label="Publishes">
+      <header className="dashboard-header">
+        <h1 className="dashboard-title">Publishes</h1>
+      </header>
+
+      <div
+        className="publish-list"
+        aria-label={isLoading ? 'Loading publishes' : 'Publishes list'}
+      >
+        {listContent}
+      </div>
+
       {clipReviewId !== null && (
         <PublishCampaignDialog
           isOpen={campaignDialogOpen}
@@ -161,6 +154,6 @@ export function PublishList({
           onCampaignCreated={() => setCampaignDialogOpen(false)}
         />
       )}
-    </div>
+    </section>
   );
 }

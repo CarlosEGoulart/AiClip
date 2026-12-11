@@ -1,6 +1,6 @@
 import { expect, test, type APIResponse, type Page, type Response } from '@playwright/test'
 import { trackCleanliness, expectClean } from './track-cleanliness'
-import { registerUser } from './helpers/auth'
+import { registerUser, openNavigationIfCompact } from './helpers/auth'
 
 function uniqueEmail() {
   return `e2e-clip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.example.com`
@@ -23,16 +23,19 @@ async function expectEmptyReviewSection(page: Page, projectName: string) {
 
 type FocusTarget = { key: string; selector: string }
 
+// The redesign (issue #158) replaced the project tabs with the sidebar
+// navigation: focus targets are now the review back control plus sidebar
+// items reachable from the review page.
 const FOCUS_TARGETS: FocusTarget[] = [
-  { key: 'back-to-projects', selector: 'button[aria-label="Back to projects"]' },
-  { key: 'media-tab', selector: '#media-tab' },
-  { key: 'review-tab', selector: '#review-tab' },
-  { key: 'back-to-project', selector: 'button[aria-label="Back to project"]' },
-  { key: 'logout', selector: '.logout-button' },
+  { key: 'back-to-media', selector: 'button[aria-label="Back to project media"]' },
+  { key: 'media-nav', selector: '.nav-item[aria-label="Media"]' },
+  { key: 'logout', selector: 'button[aria-label="Log out"]' },
 ]
 
 async function switchToRegister(page: Page) {
-  await page.goto('/')
+  // The guest landing at "/" is the marketing hero; auth forms live at
+  // "/login" (redesign of issue #158).
+  await page.goto('/login')
   const registerHeading = page.getByRole('heading', { name: 'Create your workspace' })
   if (await registerHeading.isVisible().catch(() => false)) return
   await page.getByRole('button', { name: 'Create one' }).click()
@@ -40,13 +43,17 @@ async function switchToRegister(page: Page) {
 }
 
 async function createProjectViaUi(page: import('@playwright/test').Page, projectName: string): Promise<number> {
+  // The redesign (issue #158) moved project creation to its own route.
+  await page.goto('/projects/create')
+  await expect(page.getByLabel('Project Name')).toBeVisible()
   await page.getByLabel('Project Name').fill(projectName)
   const created = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/api/v1/projects' &&
       response.request().method() === 'POST',
   )
-  await page.getByRole('button', { name: 'Create Project' }).click()
+  // Exact lowercase-p label: the sidebar item is "Create Project" (capital P).
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
   const projectResponse = await created
   expect(projectResponse.status()).toBe(201)
   const body = await projectResponse.json()
@@ -58,11 +65,14 @@ async function createProjectViaUi(page: import('@playwright/test').Page, project
 async function openProject(page: import('@playwright/test').Page, projectName: string) {
   await page.getByRole('button', { name: `Open ${projectName}` }).click()
   await expect(page.getByRole('button', { name: 'Back to projects' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Review Clips' })).toBeVisible()
+  // The media page opens first and names the screen with the project title.
+  await expect(page.getByRole('heading', { level: 1, name: projectName })).toBeVisible()
 }
 
 async function waitForAuthReady(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  // The guest landing at "/" is the marketing hero; auth forms live at
+  // "/login" (redesign of issue #158).
+  await page.goto('/login')
   await expect(
     page.getByRole('heading', { name: 'Sign in to your workspace' }).or(page.getByRole('heading', { name: 'Create your workspace' })),
   ).toBeVisible({ timeout: 15000 })
@@ -73,7 +83,9 @@ async function openReviewTab(page: Page, projectId: number): Promise<Response> {
     new URL(response.url()).pathname === `/api/v1/projects/${projectId}/clip-reviews` &&
     response.request().method() === 'GET',
   )
-  await page.getByRole('tab', { name: 'Review Clips' }).click()
+  // Review moved from a project tab to the sidebar navigation (redesign).
+  await openNavigationIfCompact(page)
+  await page.getByRole('button', { name: 'Review Clips', exact: true }).click()
   return clipReviewsSeen
 }
 
@@ -112,7 +124,8 @@ test.describe('Clip Review Section (embedded)', () => {
     await expect(page.getByRole('button', { name: 'Needs Changes clip' })).toHaveCount(0)
     await expect(page.getByRole('group', { name: 'Feedback form' })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Back to project', exact: true }).click()
+    // Review links back to media; return straight to the project list.
+    await page.goto('/projects')
     await expect(page.getByRole('button', { name: `Open ${projectName}` })).toBeVisible()
     await page.getByRole('button', { name: `Delete ${projectName}` }).click()
     await page.getByRole('button', { name: `Confirm delete ${projectName}` }).click()
@@ -157,9 +170,11 @@ test.describe('Clip Review Section (embedded)', () => {
     expect(new URL(page.url()).searchParams.get('clipReviewId')).toBeNull()
     await expectEmptyReviewSection(page, projectName)
 
-    await page.getByRole('tab', { name: 'Media' }).click()
+    // Media is a sidebar destination now (redesign removed the project tabs).
+    await openNavigationIfCompact(page)
+    await page.getByRole('button', { name: 'Media', exact: true }).click()
     await expect(
-      page.getByText('No media assets yet. Upload a video to get started.'),
+      page.getByText('No media assets yet'),
     ).toBeVisible()
     const secondResponse = await openReviewTab(page, projectId)
     expect(secondResponse.status()).toBe(200)
@@ -172,7 +187,8 @@ test.describe('Clip Review Section (embedded)', () => {
     expect(secondBody.data.links.prev).toBeNull()
     await expectEmptyReviewSection(page, projectName)
 
-    await page.getByRole('button', { name: 'Back to project', exact: true }).click()
+    // Review links back to media; return straight to the project list.
+    await page.goto('/projects')
     await expect(page.getByRole('button', { name: `Open ${projectName}` })).toBeVisible()
 
     await expectClean(page, cleanliness)
@@ -209,9 +225,11 @@ test.describe('Clip Review Section (embedded)', () => {
     const clippedElements = await page.evaluate(() => {
       const viewportWidth = window.innerWidth
       const elements = [
-        document.querySelector('.review-header'),
-        document.querySelector('.review-sidebar'),
-        document.querySelector('.review-empty'),
+        document.querySelector('.review-page'),
+        document.querySelector('.review-layout'),
+        document.querySelector('.review-layout-primary'),
+        document.querySelector('.review-layout-secondary'),
+        document.querySelector('button[aria-label="Back to project media"]'),
       ]
       return elements.filter((element) => {
         if (!element) return true
@@ -225,11 +243,8 @@ test.describe('Clip Review Section (embedded)', () => {
       const height = (selector: string) =>
         document.querySelector(selector)?.getBoundingClientRect().height ?? 0
       return {
-        'back-to-projects': height('button[aria-label="Back to projects"]'),
-        'media-tab': height('#media-tab'),
-        'review-tab': height('#review-tab'),
-        'back-to-project': height('button[aria-label="Back to project"]'),
-        logout: height('.logout-button'),
+        'back-to-media': height('button[aria-label="Back to project media"]'),
+        logout: height('button[aria-label="Log out"]'),
       }
     })
     for (const [control, height] of Object.entries(touchTargets)) {
@@ -261,12 +276,18 @@ test.describe('Clip Review Section (embedded)', () => {
         }
       }, FOCUS_TARGETS)
 
-    for (let i = 0; i < 10 && focusVisible['back-to-projects'] === undefined; i++) {
-      await page.keyboard.press('Shift+Tab')
-      const hit = await recordFocusedTarget()
-      if (hit) focusVisible[hit.key] = hit.visible
-    }
-    for (let i = 0; i < 10 && focusVisible.logout === undefined; i++) {
+    // Focus starts on the sidebar "Review Clips" button (the last click). One
+    // step back reaches the Media nav item; tabbing forward wraps through the
+    // sidebar footer (Log out) and the review header back control.
+    await page.keyboard.press('Shift+Tab')
+    const back = await recordFocusedTarget()
+    if (back) focusVisible[back.key] = back.visible
+    for (
+      let i = 0;
+      i < 30 &&
+      (focusVisible.logout === undefined || focusVisible['back-to-media'] === undefined);
+      i++
+    ) {
       await page.keyboard.press('Tab')
       const hit = await recordFocusedTarget()
       if (hit) focusVisible[hit.key] = hit.visible
@@ -282,7 +303,8 @@ test.describe('Clip Review Section (embedded)', () => {
   })
 
   async function cleanupProject(page: Page, projectName: string) {
-    await page.getByRole('button', { name: 'Back to project', exact: true }).click()
+    // Review links back to media; return straight to the project list.
+    await page.goto('/projects')
     await expect(page.getByRole('button', { name: `Open ${projectName}` })).toBeVisible()
     await page.getByRole('button', { name: `Delete ${projectName}` }).click()
     await page.getByRole('button', { name: `Confirm delete ${projectName}` }).click()

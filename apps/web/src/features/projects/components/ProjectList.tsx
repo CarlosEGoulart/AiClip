@@ -5,14 +5,15 @@ interface ProjectListProps {
   projects: Project[];
   onDelete: (id: number) => Promise<boolean>;
   onSelect?: (id: number) => void;
+  onCreate?: () => void;
   loading: boolean;
 }
 
-export function ProjectList({ projects = [], onDelete, onSelect, loading }: ProjectListProps) {
+export function ProjectList({ projects = [], onDelete, onSelect, onCreate, loading }: ProjectListProps) {
   if (loading) {
     return (
       <div className="project-list-loading" role="status">
-        Loading projects...
+        Loading projects…
       </div>
     );
   }
@@ -20,7 +21,12 @@ export function ProjectList({ projects = [], onDelete, onSelect, loading }: Proj
   if (projects.length === 0) {
     return (
       <div className="project-list-empty">
-        <p>No projects yet. Create your first project above.</p>
+        <p>No projects yet. Create your first project to start turning long videos into clips.</p>
+        {onCreate && (
+          <button type="button" className="btn btn-primary" onClick={onCreate}>
+            Create project
+          </button>
+        )}
       </div>
     );
   }

@@ -9,7 +9,6 @@
  */
 
 .auth-page {
-  color-scheme: light;
   /* --- Type: Switzer (grotesk-light) --- */
 
   /* Type scale — five steps, clamp-based */
@@ -39,25 +38,17 @@
   --field-1-bg: var(--color-ground);
   --field-1-ink: var(--color-ink);
 
-  /* Focus ring (shared with the app) */
-  --focus-ring: var(--focus-ring);
-  --focus-offset: var(--focus-offset);
+  /* Focus ring, spacing scale, layout, motion and radii come from the
+     global system tokens (src/design-tokens.css). They must not be
+     re-declared here: a self-referential custom property is invalid in CSS
+     and silently drops every declaration that consumes it. */
 
-  /* Spacing (4px-based scale, shared with the app) */
-  --space-xs: var(--space-xs);
-  --space-sm: var(--space-sm);
-  --space-md: var(--space-md);
-  --space-lg: var(--space-lg);
-  --space-xl: var(--space-xl);
-  --space-2xl: var(--space-2xl);
+  /* Spacing aliases (3xl/4xl reuse the 2xl step) */
   --space-3xl: var(--space-2xl);
   --space-4xl: var(--space-2xl);
 
   /* Layout */
-  --container-max: var(--container-max);
   --column-width: var(--container-max);
-  --page-margin: var(--page-margin);
-  --section-gap: var(--section-gap);
 
   /* Corners (8-12px, shared with the app) */
   --radius: var(--radius-control);
@@ -67,38 +58,14 @@
   /* Transitions */
   --transition-fast: var(--motion-duration);
   --transition-normal: var(--motion-duration);
-
-  /* Motion */
-  --motion-duration: var(--motion-duration);
-  --motion-easing: var(--motion-easing);
-}
-
-@media (prefers-color-scheme: dark) {
-  .auth-page {
-    --bg: #1a1a18;
-    --surface: #242422;
-    --ink: #f2f2f0;
-    --muted: #9a9894;
-    --accent: #5a9bfc;
-    --accent-ink: #0a0d14;
-    --field-1-bg: #f2f2f0;
-    --field-1-ink: #1a1a18;
-  }
 }
 
 /* --- Font loading --- */
 
-/* --- Base reset --- */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-html {
-  font-size: 16px;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
+/* Base reset, html settings, heading sizes, focus rings and reduced-motion
+   behaviour live in the global src/design-tokens.css. This feature stylesheet
+   must not re-declare them: it is bundled globally (imported by LoginForm and
+   RegisterForm), so an unscoped rule here would apply to every screen. */
 
 .auth-page {
   margin: 0;
@@ -121,9 +88,9 @@ html {
   text-wrap: balance;
 }
 
-h1 { font-size: var(--step-display); }
-h2 { font-size: var(--step-head); }
-h3 { font-size: var(--step-lead); }
+/* Headings use the global system sizes (src/design-tokens.css): h1 = display,
+   h2 = head, h3 = card. The auth headline carries .auth-headline and sets its
+   own size below, so no element-level heading rule is needed here. */
 
 .auth-page p {
   margin: 0 0 var(--space-md);
@@ -131,7 +98,7 @@ h3 { font-size: var(--step-lead); }
 }
 
 .auth-page a {
-  color: var(--accent);
+  color: var(--color-accent);
   text-decoration: none;
   text-underline-offset: 2px;
 }
@@ -140,69 +107,35 @@ h3 { font-size: var(--step-lead); }
   text-decoration: underline;
 }
 
-.auth-page a:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-  border-radius: 0;
-}
-
-/* --- Focus visible for all interactive elements --- */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-.auth-page [role="button"]:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-  border-radius: 0;
-}
-
-/* --- Reduced motion --- */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+/* Focus rings come from the global :focus-visible rules in
+   src/design-tokens.css (outline + --radius-control). Re-declaring them here
+   with `border-radius: 0` would square every focused control in the app. */
 
 /* --- Auth container --- */
 .auth-page {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: var(--space-xl) var(--page-margin);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
   position: relative;
   overflow-x: hidden;
 }
 
-/* The column is flush-left, consistent with the rest of the app. */
+/* Centered column, constrained width for readable forms. */
 .auth-page .auth-column {
   width: 100%;
-  max-width: var(--column-width);
-  margin: 0;
+  max-width: 420px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  align-items: flex-start;
+  align-items: center;
 }
 
-@media (max-width: 768px) {
-  .auth-page .auth-column {
-    margin: 0;
-    max-width: calc(100% - 2 * var(--page-margin));
-  }
-}
-
-@media (max-width: 390px) {
-  .auth-page .auth-column {
-    margin: 0;
-    max-width: calc(100% - 2 * var(--page-margin));
-  }
-}
+/* The page gutter (padding) already constrains the column on small
+   viewports, so the column keeps the base width and stays centered. */
 
 /* Logo/wordmark — flush-left */
 .auth-page .auth-wordmark {
@@ -251,17 +184,17 @@ textarea:focus-visible,
 .auth-page .auth-form label {
   font-size: var(--step-small);
   font-weight: 500;
-  color: var(--field-1-ink);
+  color: var(--color-ink);
   letter-spacing: var(--tracking-normal);
 }
 
 .auth-page .auth-form input {
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid var(--surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--bg);
-  color: var(--ink);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--step-body);
   line-height: var(--leading-normal);
@@ -280,8 +213,8 @@ textarea:focus-visible,
 
 .auth-page .auth-form input:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 15%, transparent);
 }
 
 .auth-page .auth-form input[aria-invalid="true"] {
@@ -309,8 +242,8 @@ textarea:focus-visible,
   padding: 14px 24px;
   border: none;
   border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   font-family: var(--font-sans);
   font-size: var(--step-body);
   font-weight: 500;
@@ -381,7 +314,7 @@ textarea:focus-visible,
   background: none;
   border: none;
   padding: 0;
-  color: var(--accent);
+  color: var(--color-accent);
   font: inherit;
   font-size: inherit;
   cursor: pointer;
@@ -396,7 +329,6 @@ textarea:focus-visible,
 .auth-page .auth-switch .link-button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
-  border-radius: 0;
 }
 
 .auth-page .auth-switch .link-button:disabled {

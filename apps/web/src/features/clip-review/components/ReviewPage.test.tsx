@@ -86,7 +86,6 @@ const clipReviewIdParam = (): string | null =>
 describe('ReviewPage', () => {
   const projectId = 1;
   const projectName = 'Test Project';
-  const onBack = vi.fn();
 
   const createWrapper = () => {
     const queryClient = new QueryClient({
@@ -105,7 +104,7 @@ describe('ReviewPage', () => {
   };
 
   const renderPage = () =>
-    render(<ReviewPage projectId={projectId} projectName={projectName} onBack={onBack} />, {
+    render(<ReviewPage projectId={projectId} />, {
       wrapper: createWrapper(),
     });
 
@@ -161,8 +160,11 @@ describe('ReviewPage', () => {
     mockLoaded();
     renderPage();
 
-    expect(screen.getByRole('heading', { name: projectName })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to project' })).toBeInTheDocument();
+    // The page header (project title, back link) is owned by
+    // ReviewPageContainer; ReviewPage must not duplicate it.
+    expect(screen.getByRole('heading', { name: 'Clips to Review' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: projectName })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /back to/i })).not.toBeInTheDocument();
   });
 
   it('shows the loading state while reviews are being fetched', () => {
@@ -179,14 +181,18 @@ describe('ReviewPage', () => {
     expect(useClipReviews).toHaveBeenCalledWith(projectId);
   });
 
-  it('shows the header with project name, back button, and clip counter', () => {
+  it('renders the clip list without duplicating the page header', () => {
     mockLoaded();
     renderPage();
 
-    expect(screen.getByRole('heading', { name: projectName })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to project' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Clips to Review' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: projectName })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /back to/i })).not.toBeInTheDocument();
     // The first pending clip (clipTwo at index 1) is auto-selected on load.
-    expect(screen.getByText('Clip 2 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Clip 2/ })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
   });
 
   it('selects the first pending clip on load and writes the clipReviewId URL param', () => {
@@ -203,7 +209,10 @@ describe('ReviewPage', () => {
     renderPage();
 
     expect(screen.getByLabelText('Clip video')).toHaveAttribute('src', clipThree.video_url);
-    expect(screen.getByText('Clip 3 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Clip 3/ })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
     expect(clipReviewIdParam()).toBe(String(clipThree.id));
   });
 
@@ -290,7 +299,10 @@ describe('ReviewPage', () => {
     fireEvent.keyDown(document.body, { key: 'n' });
     fireEvent.keyDown(document.body, { key: 'n' });
     expect(screen.getByLabelText('Clip video')).toHaveAttribute('src', clipThree.video_url);
-    expect(screen.getByText('Clip 3 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Clip 3/ })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
     expect(clipReviewIdParam()).toBe(String(clipThree.id));
   });
 
@@ -298,22 +310,13 @@ describe('ReviewPage', () => {
     mockLoaded([]);
     renderPage();
 
-    expect(screen.getByText('No clips')).toBeInTheDocument();
+    expect(screen.getByText(/No clips to review yet/i)).toBeInTheDocument();
     expect(screen.getByText('Select a clip to review')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Clips to Review' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Clip video')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Review actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Feedback form' })).not.toBeInTheDocument();
     expect(clipReviewIdParam()).toBeNull();
-  });
-
-  it('calls onBack when the back button is clicked', async () => {
-    mockLoaded([]);
-    renderPage();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Back to project' }));
-
-    expect(onBack).toHaveBeenCalled();
   });
 
   it('calls refetch after successful status change', async () => {

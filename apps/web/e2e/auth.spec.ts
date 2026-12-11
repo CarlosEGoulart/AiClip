@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { registerUser } from './helpers/auth'
+import { registerUser, openNavigationIfCompact } from './helpers/auth'
 
 function uniqueEmail() {
   return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.example.com`
 }
 
 async function waitForAuthReady(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  // The guest landing at "/" is the marketing hero; the auth forms live at
+  // "/login" (redesign of issue #158).
+  await page.goto('/login')
   await expect(
     page.getByRole('heading', { name: 'Sign in to your workspace' }).or(page.getByRole('heading', { name: 'Create your workspace' })),
   ).toBeVisible({ timeout: 15000 })
@@ -36,6 +38,8 @@ test.describe('Auth Lifecycle', () => {
     await expect(page.getByText(/Signed in as/).first()).toBeVisible()
 
     await page.reload()
+    // A reload resets the compact drawer; reopen it to reach the footer.
+    await openNavigationIfCompact(page)
     await expect(page.getByText(/Signed in as/).first()).toBeVisible()
     await expect(page.getByText('Reload User').first()).toBeVisible()
   })
@@ -101,7 +105,7 @@ test.describe('Auth Lifecycle', () => {
   })
 
   test('CSRF cookie is set and XSRF token is sent with state-changing requests', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/login')
     await page.request.post('/sanctum/csrf-cookie', {
       headers: { Accept: 'application/json' },
     })
@@ -117,6 +121,8 @@ test.describe('Auth Lifecycle', () => {
     await page.getByLabel('Password', { exact: true }).fill('password123')
     await page.getByLabel('Confirm Password', { exact: true }).fill('password123')
     await page.getByRole('button', { name: 'Create Account' }).click()
+    // Registration lands on the dashboard with the compact drawer closed.
+    await openNavigationIfCompact(page)
     await expect(page.getByText(/Signed in as/).first()).toBeVisible()
   })
 

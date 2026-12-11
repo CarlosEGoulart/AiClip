@@ -20,7 +20,7 @@ export default defineConfig({
       command: 'php artisan serve --host=127.0.0.1 --port=8000 --tries=0',
       cwd: '../api',
       url: `${API_HOST}/api/v1/health`,
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       timeout: 60000,
       env: {
         APP_ENV: 'testing',
@@ -34,7 +34,7 @@ export default defineConfig({
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
       url: WEB_HOST,
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       timeout: 120000,
       env: {
         VITE_API_BASE_URL: '',

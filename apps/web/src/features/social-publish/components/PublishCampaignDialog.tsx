@@ -306,7 +306,7 @@ export function PublishCampaignDialog({
 
   return (
     <div
-      className="publish-dialog-overlay"
+      className="publish-dashboard publish-dialog-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="publish-campaign-dialog-title"
@@ -326,7 +326,7 @@ export function PublishCampaignDialog({
             className="publish-dialog-close"
             aria-label="Close dialog"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <svg className="publish-dialog-close-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -422,7 +422,7 @@ export function PublishCampaignDialog({
           <>
             <form onSubmit={handleSubmit} className="publish-dialog-form">
               <div className="form-group">
-                <label htmlFor="campaign-platforms" className="form-label">
+                <label htmlFor="campaign-platforms" className="form-label label">
                   Platforms
                 </label>
                 <div
@@ -462,16 +462,18 @@ export function PublishCampaignDialog({
                       {config.label} metadata
                     </h3>
                     <div className="form-group">
-                      <label htmlFor={`campaign-title-${platform}`} className="form-label">
+                      <label htmlFor={`campaign-title-${platform}`} className="form-label label">
                         Title
                       </label>
                       <input
                         id={`campaign-title-${platform}`}
+                        name={`campaign-title-${platform}`}
                         type="text"
                         value={platformMetadata[platform].title}
                         onChange={(e) => handleTitleChange(platform, e.target.value)}
-                        className="form-input"
-                        placeholder={`Title for ${config.label}`}
+                        className="form-input input-field"
+                        placeholder={`Title for ${config.label}…`}
+                        autoComplete="off"
                         maxLength={255}
                         required
                         aria-required="true"
@@ -479,15 +481,17 @@ export function PublishCampaignDialog({
                       />
                     </div>
                     <div className="form-group">
-                      <label htmlFor={`campaign-description-${platform}`} className="form-label">
+                      <label htmlFor={`campaign-description-${platform}`} className="form-label label">
                         Description
                       </label>
                       <textarea
                         id={`campaign-description-${platform}`}
+                        name={`campaign-description-${platform}`}
                         value={platformMetadata[platform].description}
                         onChange={(e) => handleDescriptionChange(platform, e.target.value)}
-                        className="form-textarea"
-                        placeholder={`Optional description for ${config.label}`}
+                        className="form-textarea input-field"
+                        placeholder={`Optional description for ${config.label}…`}
+                        autoComplete="off"
                         maxLength={1000}
                         rows={3}
                       />
@@ -497,7 +501,7 @@ export function PublishCampaignDialog({
               })}
 
               {formError && (
-                <div className="form-error" role="alert">
+                <div className="form-error field-error" role="alert">
                   {formError}
                 </div>
               )}
@@ -524,7 +528,7 @@ export function PublishCampaignDialog({
             </form>
 
             {apiError && (
-              <div className="dialog-error" role="alert">
+              <div className="dialog-error alert alert--error" role="alert">
                 {apiError}
               </div>
             )}

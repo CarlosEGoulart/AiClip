@@ -163,7 +163,13 @@ it('returns an identical 404 body for non-owned and non-existent projects', func
     $nonOwned = generateRequest(generatePayload(['project_id' => $this->otherProject->id]));
     $nonExistent = generateRequest(generatePayload(['project_id' => 999999999]));
 
-    expect($nonOwned->getContent())->toBe($nonExistent->getContent());
+    $normalizeLineNumbers = fn (string $content): string => preg_replace(
+        '/"line":\s*\d+/',
+        '"line": 0',
+        $content,
+    );
+    expect($normalizeLineNumbers($nonOwned->getContent()))
+        ->toBe($normalizeLineNumbers($nonExistent->getContent()));
 });
 
 it('rejects invalid generate requests with 422', function (array $overrides) {

@@ -6,6 +6,22 @@ if (typeof document !== 'undefined' && !document.body) {
   document.appendChild(document.body)
 }
 
+// jsdom does not implement window.matchMedia. The application shell uses it
+// to switch between desktop and mobile navigation, so provide a stub that
+// reports the desktop breakpoint by default.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
 // jsdom has no layout engine, so HTMLElement#getBoundingClientRect() always
 // reports zeros. Touch-target tests assert every interactive control is at
 // least 44px (the --touch-target design token, already applied by the global

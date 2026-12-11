@@ -23,4 +23,4 @@ export type { UseMediaAssetsReturn } from './hooks';
 export { MediaUploadForm } from './components/MediaUploadForm';
 export { MediaList } from './components/MediaList';
 export { MediaListItem } from './components/MediaListItem';
-export { ProjectMediaSection } from './components/ProjectMediaSection';
+export { MediaPage } from './components/MediaPage';

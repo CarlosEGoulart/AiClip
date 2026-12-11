@@ -1,45 +1,58 @@
 /*
- * AiClip design tokens — "Frame and cut" direction
- * Direction: frame-and-cut (saas, media-studio, quiet)
- * Seed: manually selected from the video-editing subject
- * Type: Switzer (grotesk) + Geist Mono (accent/numbers only)
- * Palette: one ground, one ink, one accent (#2456d6 blue), flat colour
- * Idea: "On this page, the long-form video becomes the short clip in the frame."
- * Motif: the square-cornered frame — the viewport that holds the clip, the image, the connection.
- * Corners: square only. Shadows: none at rest. Gradients: none.
+ * AiClip design system tokens — dark identity
+ * Direction: true-black-flat (creator, media-studio, dark)
+ * Palette: ground #0B0F17, ink #F1F5F9, accent #C3F53C (lime — primary actions only)
+ * Type: Inter (self-hosted) — single family, hierarchy by size and ink
+ * Spacing: 4px-based scale
+ * Corners: 8-12px
+ * Colour budget: at or under 3%; accent reserved for primary actions, active nav, selected states, status
  */
 
-/* --- Ground / Ink / Accent (spec roles) --- */
-:root {
-  --color-ground: #ffffff;
-  --color-ink: #0b0a0c;
-  --color-accent: #2456d6;
-  --color-accent-ink: #ffffff;
+/* Self-hosted so the declared face is the face the visitor actually gets. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+}
 
-  /* Surfaces (tone steps, never lines/shadows for separation) */
-  --color-surface: #f7f6f4;
-  --color-surface-strong: #eef0ee;
-  --color-border: #e5e4e7;
+/* ===== Ground / Ink / Accent (spec roles) ===== */
+:root {
+  color-scheme: dark;
+  --color-ground: #0B0F17;
+  --color-ink: #F1F5F9;
+  --color-accent: #C3F53C;
+  --color-accent-ink: #0B0F17;
+
+  /* Surfaces (tone steps for elevation, never lines/shadows for separation) */
+  --color-surface: #111827;
+  --color-surface-strong: #182231;
+  --color-surface-elevated: #202B3A;
+  --color-border: #263244;
 
   /* Semantic colours (status only, not decorative) */
-  --color-error: #dc2626;
-  --color-error-bg: rgba(220, 38, 38, 0.08);
-  --color-error-border: rgba(220, 38, 38, 0.2);
-  --color-success: #15803d;
-  --color-success-bg: rgba(21, 128, 61, 0.1);
-  --color-muted: #5c5860;
+  --color-error: #F87171;
+  --color-error-bg: rgba(248, 113, 113, 0.12);
+  --color-error-border: rgba(248, 113, 113, 0.25);
+  --color-success: #4ADE80;
+  --color-success-bg: rgba(74, 222, 128, 0.12);
+  --color-warning: #FBBF24;
+  --color-warning-bg: rgba(251, 191, 36, 0.12);
+  --color-muted: #94A3B8;
+  --color-faint: #64748B;
 
-  /* --- Type --- */
-  --font-sans: 'Switzer', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: 'Switzer', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+  /* ===== Type ===== */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Type scale — five steps max */
-  --step-display: clamp(3rem, 1.5rem + 5vw, 6rem);     /* hero headline */
-  --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);      /* section headings */
-  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem); /* supporting text */
-  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem); /* UI text, labels */
-  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem); /* captions, metadata */
+  --step-display: clamp(1.75rem, 1.25rem + 2vw, 2.25rem);   /* page title: 28–36px */
+  --step-head: clamp(1.25rem, 1rem + 0.5vw, 1.5rem);         /* section title: 20–24px */
+  --step-card: clamp(0.9375rem, 0.9rem + 0.1vw, 1.125rem);   /* card title: 15–18px */
+  --step-body: clamp(0.875rem, 0.85rem + 0.1vw, 1rem);       /* body: 14–16px */
+  --step-small: clamp(0.75rem, 0.72rem + 0.1vw, 0.875rem);   /* supporting: 12–14px */
 
   --tracking-tight: -0.02em;
   --tracking-normal: -0.005em;
@@ -47,38 +60,43 @@
   --leading-normal: 1.45;
   --leading-relaxed: 1.6;
 
-  /* --- Spacing --- */
+  /* ===== Spacing (4px-based scale) ===== */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 24px;
   --space-xl: 32px;
   --space-2xl: 48px;
-  --space-3xl: 96px;
-  --space-4xl: 140px;
 
-  /* --- Layout --- */
-  --container-max: 800px;
+  /* ===== Layout ===== */
+  --container-max: 1440px;
   --page-margin: 24px;
-  --section-gap: 120px; /* desktop: 120-240px between sections */
+  --section-gap: 48px;
 
-  /* --- Corners: square only (house rule) --- */
-  --radius: 0;
-  --radius-sm: 0;
-  --radius-lg: 0;
+  /* Sidebar */
+  --sidebar-width: 260px;
+  --sidebar-width-collapsed: 72px;
+  --top-bar-height: 64px;
 
-  /* --- Focus ring (visible, 44px touch targets) --- */
+  /* ===== Corners (8-12px) ===== */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius: var(--radius-card);
+  --radius-sm: 8px;
+  --radius-lg: 12px;
+
+  /* ===== Focus ring (visible, 44px touch targets) ===== */
   --focus-ring: 2px solid var(--color-accent);
   --focus-offset: 2px;
   --touch-target: 44px;
 
-  /* --- Motion --- */
+  /* ===== Motion ===== */
   --motion-duration: 300ms;
   --motion-easing: ease-out;
   --entrance-stagger: 75ms;
   --entrance-rise: 24px;
 
-  /* Backward-compatible aliases for existing component styles */
+  /* ===== Backward-compatible aliases for existing component styles ===== */
   --text: var(--color-ink);
   --text-h: var(--color-ink);
   --bg: var(--color-ground);
@@ -90,6 +108,7 @@
   --error-bg: var(--color-error-bg);
   --success: var(--color-success);
   --success-bg: var(--color-success-bg);
+  --warning: var(--color-warning);
   --shadow: none;
 
   --sans: var(--font-sans);
@@ -97,40 +116,7 @@
   --mono: var(--font-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-ground: #0a0a0f;
-    --color-ink: #f3f4f6;
-    --color-accent: #5a9bfc;
-    --color-accent-ink: #0a0a0f;
-
-    --color-surface: #121114;
-    --color-surface-strong: #1a1b23;
-    --color-border: #1e2028;
-
-    --color-error: #f87171;
-    --color-error-bg: rgba(248, 113, 113, 0.12);
-    --color-error-border: rgba(248, 113, 113, 0.25);
-    --color-success: #4ade80;
-    --color-success-bg: rgba(74, 222, 128, 0.12);
-    --color-muted: #b0adb4;
-
-    --text: var(--color-ink);
-    --text-h: var(--color-ink);
-    --bg: var(--color-ground);
-    --surface: var(--color-surface);
-    --border: var(--color-border);
-    --accent: var(--color-accent);
-    --accent-ink: var(--color-accent-ink);
-    --error: var(--color-error);
-    --error-bg: var(--color-error-bg);
-    --success: var(--color-success);
-    --success-bg: var(--color-success-bg);
-    --shadow: none;
-  }
-}
-
-/* --- Base reset --- */
+/* ===== Base reset ===== */
 *,
 *::before,
 *::after {
@@ -179,7 +165,7 @@ h2 {
 }
 
 h3 {
-  font-size: var(--step-lead);
+  font-size: var(--step-card);
 }
 
 p {
@@ -202,10 +188,10 @@ a:hover {
 a:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
 }
 
-/* --- Focus visible for every interactive element --- */
+/* ===== Focus visible for every interactive element ===== */
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -215,10 +201,10 @@ textarea:focus-visible,
 a:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
 }
 
-/* --- Reduced motion: keep content, drop travel --- */
+/* ===== Reduced motion: keep content, drop travel ===== */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -243,7 +229,7 @@ a:focus-visible {
   }
 }
 
-/* --- Touch target baseline --- */
+/* ===== Touch target baseline ===== */
 button,
 a[role="button"],
 input,
@@ -256,7 +242,7 @@ textarea,
   box-sizing: border-box;
 }
 
-/* --- Visually hidden (screen readers only) --- */
+/* ===== Visually hidden (screen readers only) ===== */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -269,7 +255,7 @@ textarea,
   border: 0;
 }
 
-/* --- Entrance motion: heading → text → picture, staggered 60–90ms, rising 16–32px --- */
+/* ===== Entrance motion: heading → text → picture, staggered 60–90ms, rising 16–32px ===== */
 .section-enters > * {
   opacity: 0;
   transform: translateY(var(--entrance-rise));
@@ -302,7 +288,7 @@ textarea,
   }
 }
 
-/* --- One moving picture: slow drift on the hero image --- */
+/* ===== One moving picture: slow drift on the hero image ===== */
 .moving-picture {
   animation: slow-drift 8s var(--motion-easing) infinite alternate;
   will-change: transform;
@@ -317,7 +303,7 @@ textarea,
   }
 }
 
-/* --- Flat buttons (one fill colour, square corners) --- */
+/* ===== Flat buttons (one fill colour, rounded corners) ===== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -325,7 +311,7 @@ textarea,
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-lg);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   font-family: var(--font-sans);
   font-size: var(--step-body);
   font-weight: 500;
@@ -362,13 +348,13 @@ textarea,
 }
 
 .btn-secondary {
-  background: var(--color-surface);
+  background: var(--color-surface-strong);
   color: var(--color-ink);
   border: 1px solid var(--color-border);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--color-surface-strong);
+  background: var(--color-surface);
 }
 
 .btn-danger {
@@ -386,9 +372,239 @@ textarea,
   padding: var(--space-xs) var(--space-sm);
   min-height: auto;
   border: 1px solid transparent;
+  border-radius: var(--radius-control);
 }
 
 .btn-ghost:hover:not(:disabled) {
   opacity: 0.8;
   text-decoration: underline;
+}
+
+/* ===== Section layout helpers ===== */
+.section-enters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.section-gap {
+  margin-block: var(--section-gap);
+}
+
+.page-margin {
+  margin-inline: var(--page-margin);
+}
+
+/* ===== Card ===== */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.card-title {
+  font-size: var(--step-card);
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* ===== Empty state ===== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-2xl) var(--space-xl);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.empty-state-title {
+  font-size: var(--step-card);
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0 0 var(--space-sm);
+}
+
+.empty-state-text {
+  font-size: var(--step-small);
+  color: var(--color-muted);
+  margin: 0;
+  max-width: 42ch;
+}
+
+/* ===== Loading indicator ===== */
+.spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spinner-spin 0.8s linear infinite;
+}
+
+@keyframes spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== Loading skeleton ===== */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.skeleton-line {
+  border-radius: var(--radius-control);
+  background: var(--color-border);
+}
+
+.skeleton-line--title {
+  height: 20px;
+  width: 66.67%;
+}
+
+.skeleton-line--meta {
+  height: 16px;
+  width: 33.33%;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ===== Badge / StatusIndicator ===== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px 10px;
+  border-radius: var(--radius-control);
+  font-size: var(--step-small);
+  font-weight: 500;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.badge--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge--error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.badge--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.badge--neutral {
+  background: var(--color-surface-strong);
+  color: var(--color-ink);
+}
+
+/* ===== Alert / ErrorMessage ===== */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.alert--error {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.alert-message {
+  font-size: var(--step-body);
+  line-height: var(--leading-relaxed);
+  color: inherit;
+  margin: 0;
+}
+
+/* ===== Input field ===== */
+.input-field {
+  width: 100%;
+  min-height: var(--touch-target);
+  box-sizing: border-box;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--step-body);
+  transition: border-color var(--motion-duration) var(--motion-easing);
+}
+
+.input-field:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--color-accent);
+}
+
+.input-field:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.input-field--error {
+  border-color: var(--color-error);
+}
+
+.label {
+  display: block;
+  font-size: var(--step-small);
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: var(--space-xs);
+}
+
+.field-error {
+  font-size: var(--step-small);
+  color: var(--color-error);
+  margin-top: var(--space-xs);
 }

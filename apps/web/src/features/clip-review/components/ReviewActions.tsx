@@ -7,25 +7,25 @@ interface ReviewActionsProps {
   disabled?: boolean;
 }
 
-const statusInfo: Record<Exclude<ClipReviewStatus, 'pending'>, { label: string; color: string; bgColor: string }> = {
-  approved: { label: 'Approve', color: 'text-green-700', bgColor: 'bg-green-100 dark:bg-green-900/30' },
-  rejected: { label: 'Reject', color: 'text-red-700', bgColor: 'bg-red-100 dark:bg-red-900/30' },
-  needs_changes: { label: 'Needs Changes', color: 'text-orange-700', bgColor: 'bg-orange-100 dark:bg-orange-900/30' },
+const statusInfo: Record<Exclude<ClipReviewStatus, 'pending'>, { label: string; className: string }> = {
+  approved: { label: 'Approve', className: 'btn btn-primary review-confirm-button--approved' },
+  rejected: { label: 'Reject', className: 'btn btn-danger review-confirm-button--rejected' },
+  needs_changes: { label: 'Needs Changes', className: 'btn btn-primary review-confirm-button--needs-changes' },
 };
 
 const statusIcons: Record<Exclude<ClipReviewStatus, 'pending'>, React.ReactNode> = {
   approved: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="review-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
     </svg>
   ),
   rejected: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="review-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
     </svg>
   ),
   needs_changes: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="review-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
     </svg>
   ),
@@ -119,7 +119,7 @@ export const ReviewActions: React.FC<ReviewActionsProps> = ({
   }, [openDialog]);
 
   return (
-    <div className="space-y-3" role="group" aria-label="Review actions">
+    <div className="review-actions-group" role="group" aria-label="Review actions">
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
@@ -139,13 +139,10 @@ export const ReviewActions: React.FC<ReviewActionsProps> = ({
             className={`btn btn-ghost review-action-button ${isActive ? 'review-action-button--active' : ''}`}
             aria-label={`${action.label} clip`}
             aria-pressed={isActive}
-            style={{ touchAction: 'manipulation', width: '100%' }}
+
           >
             {loading && openDialog === action.status ? (
-              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
+              <span className="spinner review-action-spinner" aria-hidden="true" />
             ) : (
               statusIcons[action.status]
             )}
@@ -157,44 +154,37 @@ export const ReviewActions: React.FC<ReviewActionsProps> = ({
       {openDialog && (
         <dialog
           ref={dialogRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="review-confirmation-overlay"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="dialog-title"
           aria-describedby="dialog-description"
           open
-          style={{ overscrollBehavior: 'contain' }}
         >
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full">
-            <h2 id="dialog-title" className="text-lg font-semibold mb-2">
+          <div className="review-confirmation-dialog">
+            <h2 id="dialog-title" className="review-confirmation-title">
               Confirm {openDialog.charAt(0).toUpperCase() + openDialog.slice(1).replace('_', ' ')}
             </h2>
-            <p id="dialog-description" className="text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
+            <p id="dialog-description" className="review-confirmation-description">
               Are you sure you want to mark this clip as <strong>{openDialog.replace('_', ' ')}</strong>?
               {openDialog !== 'approved' && (
-                <span className="block mt-2 text-sm text-orange-700 dark:text-orange-400">
+                <span className="review-confirmation-warning">
                   Feedback will be required (minimum 10 characters).
                 </span>
               )}
             </p>
-            <div className="flex justify-end gap-3">
+            <div className="review-confirmation-actions">
               <button
                 onClick={handleCloseDialog}
                 disabled={loading}
-                className="px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 touch-action-manipulation"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleConfirm(openDialog)}
                 disabled={loading}
-                className={`
-                  px-4 py-2 rounded-lg font-medium transition-colors
-                  focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900
-                  disabled:opacity-50
-                  ${statusInfo[openDialog].bgColor} ${statusInfo[openDialog].color}
-                  touch-action-manipulation
-                `}
+                className={statusInfo[openDialog].className}
               >
                 {loading ? 'Processing…' : `Confirm ${openDialog.charAt(0).toUpperCase() + openDialog.slice(1).replace('_', ' ')}`}
               </button>

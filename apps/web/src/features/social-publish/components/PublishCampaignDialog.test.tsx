@@ -198,9 +198,9 @@ describe('PublishCampaignDialog', () => {
     expect(firstCheckbox).toHaveFocus();
   });
 
-  it('accessibility: ARIA labels on checkboxes and buttons', () => {
+  it('accessibility: ARIA labels on checkboxes and buttons with system controls', () => {
     const onClose = vi.fn();
-    render(
+    const { container } = render(
       <PublishCampaignDialog
         isOpen={true}
         onClose={onClose}
@@ -211,6 +211,10 @@ describe('PublishCampaignDialog', () => {
     expect(screen.getByRole('checkbox', { name: 'Publish to YouTube' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close dialog' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(container.querySelector('.publish-dialog-close-icon')).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Publish to YouTube' }).closest('label'),
+    ).toHaveClass('platform-option');
   });
 
   it('accessibility: live region present', () => {

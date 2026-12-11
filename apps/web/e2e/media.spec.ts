@@ -7,7 +7,9 @@ function uniqueEmail() {
 }
 
 async function switchToRegister(page: Page) {
-  await page.goto('/')
+  // The guest landing at "/" is the marketing hero; auth forms live at
+  // "/login" (redesign of issue #158).
+  await page.goto('/login')
   const registerHeading = page.getByRole('heading', { name: 'Create your workspace' })
   if (await registerHeading.isVisible().catch(() => false)) return
   await page.getByRole('button', { name: 'Create one' }).click()
@@ -19,19 +21,31 @@ async function openProject(page: Page, projectName: string) {
   await expect(page.getByRole('button', { name: 'Back to projects' })).toBeVisible()
 }
 
+/**
+ * The redesign (issue #158) moved project creation to its own route; fill
+ * and submit the dedicated form, then wait for the project to be listed.
+ */
+async function createProject(page: Page, projectName: string) {
+  await page.goto('/projects/create')
+  await expect(page.getByLabel('Project Name')).toBeVisible()
+  await page.getByLabel('Project Name').fill(projectName)
+  const created = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/v1/projects' && response.request().method() === 'POST')
+  // Exact lowercase-p label: the sidebar item is "Create Project" (capital P).
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  const projectResponse = await created
+  expect(projectResponse.status()).toBe(201)
+  const { data: project } = await projectResponse.json()
+  await expect(page.getByText(projectName)).toBeVisible()
+  return project
+}
+
 test.describe('Media Upload and Management', () => {
   test('upload video → appears in list → delete removes it', async ({ page }) => {
     const email = uniqueEmail()
     await registerUser(page, 'Test User', email)
 
-    await page.getByLabel('Project Name').fill('Media Test Project')
-    const created = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/v1/projects' && response.request().method() === 'POST')
-    await page.getByRole('button', { name: 'Create Project' }).click()
-    const projectResponse = await created
-    expect(projectResponse.status()).toBe(201)
-    const { data: project } = await projectResponse.json()
-    await expect(page.getByText('Media Test Project')).toBeVisible()
+    await createProject(page, 'Media Test Project')
 
     await openProject(page, 'Media Test Project')
 
@@ -42,21 +56,14 @@ test.describe('Media Upload and Management', () => {
 
     await page.getByRole('button', { name: `Delete minimal.mp4` }).click()
     await page.getByRole('button', { name: `Confirm delete minimal.mp4` }).click()
-    await expect(page.getByText('No media assets yet. Upload a video to get started.')).toBeVisible()
+    await expect(page.getByText('No media assets yet')).toBeVisible()
   })
 
   test('rejects non-video file upload', async ({ page }) => {
     const email = uniqueEmail()
     await registerUser(page, 'Test User', email)
 
-    await page.getByLabel('Project Name').fill('Test Project')
-    const created = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/v1/projects' && response.request().method() === 'POST')
-    await page.getByRole('button', { name: 'Create Project' }).click()
-    const projectResponse = await created
-    expect(projectResponse.status()).toBe(201)
-    const { data: project } = await projectResponse.json()
-    await expect(page.getByText('Test Project')).toBeVisible()
+    await createProject(page, 'Test Project')
 
     await openProject(page, 'Test Project')
 
@@ -74,14 +81,7 @@ test.describe('Media Upload and Management', () => {
     const email = uniqueEmail()
     await registerUser(page, 'Test User', email)
 
-    await page.getByLabel('Project Name').fill('YouTube Import Project')
-    const created = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/v1/projects' && response.request().method() === 'POST')
-    await page.getByRole('button', { name: 'Create Project' }).click()
-    const projectResponse = await created
-    expect(projectResponse.status()).toBe(201)
-    const { data: project } = await projectResponse.json()
-    await expect(page.getByText('YouTube Import Project')).toBeVisible()
+    const project = await createProject(page, 'YouTube Import Project')
 
     await openProject(page, 'YouTube Import Project')
 
@@ -98,14 +98,7 @@ test.describe('Media Upload and Management', () => {
     const email = uniqueEmail()
     await registerUser(page, 'Test User', email)
 
-    await page.getByLabel('Project Name').fill('Invalid URL Project')
-    const created = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/v1/projects' && response.request().method() === 'POST')
-    await page.getByRole('button', { name: 'Create Project' }).click()
-    const projectResponse = await created
-    expect(projectResponse.status()).toBe(201)
-    const { data: project } = await projectResponse.json()
-    await expect(page.getByText('Invalid URL Project')).toBeVisible()
+    await createProject(page, 'Invalid URL Project')
 
     await openProject(page, 'Invalid URL Project')
 
@@ -116,6 +109,6 @@ test.describe('Media Upload and Management', () => {
     await expect(await page.getByRole('alert').innerText()).toMatch(
       /Please enter a valid YouTube URL/,
     )
-    await expect(page.getByText('No media assets yet. Upload a video to get started.')).toBeVisible()
+    await expect(page.getByText('No media assets yet')).toBeVisible()
   })
 })

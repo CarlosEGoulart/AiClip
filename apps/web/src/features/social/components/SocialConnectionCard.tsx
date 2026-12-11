@@ -36,19 +36,19 @@ function StatusBadge({ status }: { status: SocialConnectionStatus }) {
 function PlatformIcon({ platform }: { platform: 'youtube' | 'instagram' | 'tiktok' }) {
   const icons: Record<string, React.ReactElement> = {
     youtube: (
-      <svg data-testid="platform-icon" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" style={{ color: '#ff0000' }}>
+      <svg data-testid="platform-icon" className="card-platform-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" style={{ color: '#ff0000' }}>
         <path d="M23.498 6.186a3.167 3.167 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.17 3.17 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.166 3.166 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.167 3.167 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
       </svg>
     ),
     instagram: (
-      <svg data-testid="platform-icon" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" style={{ color: '#e4405f' }}>
+      <svg data-testid="platform-icon" className="card-platform-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" style={{ color: '#e4405f' }}>
         <rect x="2" y="2" width="20" height="20" rx="5" ry="5" stroke="currentColor" strokeWidth="2" />
         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" stroke="currentColor" strokeWidth="2" />
         <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke="currentColor" strokeWidth="2" />
       </svg>
     ),
     tiktok: (
-      <svg data-testid="platform-icon" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" style={{ color: '#000' }}>
+      <svg data-testid="platform-icon" className="card-platform-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" style={{ color: '#000' }}>
         <path d="M12.521 21.64c-1.793 0-3.519-.586-4.736-1.57a20.174 20.174 0 0 1-5.273-1.722 1.58 1.58 0 0 1-.38-2.423c.469-.468 3.21-2.232 5.582-2.807v-10.94c-.464-.464-.464-1.216 0-1.68a1.58 1.58 0 0 1 2.43-.46c.147.148 2.345 2.305 2.54 2.507.123.125 2.946 1.534 3.213 1.79a1.58 1.58 0 0 1 .46 2.43c-.464.465-1.216.464-1.68 0V12c-.572.103-1.558.54-2.72 1.035-1.166.496-2.546.812-4.112.812zm2.426-9.552c.34.158 1.143.844 1.547 1.372.403.527.852 1.22 1.036 1.62.185.4.44.903.44 1.032v.767h2.907V10.43c0-.629-.263-1.418-.766-2.112-.504-.693-1.307-1.13-2.16-1.13-.692 0-1.33.256-1.727.618-.397.362-.73.855-.73 1.32v.748h1.4zm-6.403 8.586c-.013.493-.166 1.32-.42 2.082-.254.762-.723 1.403-1.262 1.802a1.75 1.75 0 0 1-2.34.12v-2.707c.37-.27 2.151-2.257 2.455-2.724a1.47 1.47 0 0 1 1.566.744z" />
       </svg>
     ),
@@ -100,7 +100,7 @@ export function SocialConnectionCard({
           <img
             src={connection.avatar_url}
             alt=""
-            className="w-full h-full object-cover"
+            className="card-avatar-image"
           />
         ) : (
           <PlatformIcon platform={connection.platform} />
@@ -123,7 +123,7 @@ export function SocialConnectionCard({
             rel="noopener noreferrer"
             className="card-channel"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <svg className="card-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
             View Channel
@@ -145,7 +145,7 @@ export function SocialConnectionCard({
               className="btn btn-danger"
               aria-label={`Disconnect ${connection.platform_label}`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="card-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
               </svg>
               Disconnect {connection.platform_label}
@@ -160,7 +160,7 @@ export function SocialConnectionCard({
               className="btn btn-primary"
               aria-label={`Reconnect ${connection.platform_label}`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="card-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
               {connection.status === 'expired' ? `Reconnect ${connection.platform_label}` : `Connect Again ${connection.platform_label}`}
@@ -175,7 +175,7 @@ export function SocialConnectionCard({
               className="btn btn-secondary"
               aria-label={`Retry connection for ${connection.platform_label}`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="card-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
               Retry connection for {connection.platform_label}
@@ -207,7 +207,7 @@ export function SocialConnectionCard({
                 disabled={disconnectPending}
                 className="btn btn-danger"
               >
-                {disconnectPending ? 'Disconnecting...' : 'Disconnect'}
+                {disconnectPending ? 'Disconnecting…' : 'Disconnect'}
               </button>
             </div>
           </div>

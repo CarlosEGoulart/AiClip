@@ -86,7 +86,7 @@ export function MediaUploadForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="media-upload-form" aria-label="Upload media">
+    <form onSubmit={handleSubmit} className="media-upload-form" aria-label="Upload media" noValidate>
       <h2 className="media-upload-heading">Add media to this project</h2>
       <p className="media-upload-intro">
         Upload a video file, or import a clip directly from YouTube. Supported: MP4, QuickTime, WebM.
@@ -114,7 +114,10 @@ export function MediaUploadForm({
         </label>
         <input
           id="media-youtube-url"
-          type="text"
+          name="youtube_url"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
           value={youtubeUrl}
           onChange={handleYouTubeUrlChange}
           disabled={uploading}
@@ -143,7 +146,7 @@ export function MediaUploadForm({
           disabled={!selectedFile || uploading}
           className="btn btn-primary media-upload-button"
         >
-          {uploading ? 'Uploading...' : 'Upload'}
+          {uploading ? 'Uploading…' : 'Upload'}
         </button>
         <button
           type="submit"
@@ -152,7 +155,7 @@ export function MediaUploadForm({
           disabled={!youtubeUrl.trim() || uploading}
           className="btn btn-secondary media-upload-button media-youtube-button"
         >
-          {uploading ? 'Importing...' : 'Import'}
+          {uploading ? 'Importing…' : 'Import'}
         </button>
       </div>
     </form>

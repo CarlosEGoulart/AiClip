@@ -1,6 +1,5 @@
 import type { SocialConnection } from '../types';
 import { SocialConnectionCard } from './SocialConnectionCard';
-import '../design-tokens.css';
 
 interface SocialConnectionListProps {
   connections: SocialConnection[];
@@ -15,19 +14,26 @@ interface SocialConnectionListProps {
 }
 
 function SkeletonCard() {
+  const skeletonBar = (height: number, width: string) => ({
+    height: `${height}px`,
+    width,
+    background: 'var(--color-surface-strong)',
+    borderRadius: 'var(--radius-control)',
+  });
+
   return (
-    <article className="connection-card animate-pulse" style={{ pointerEvents: 'none' }}>
-      <div className="card-avatar" style={{ background: 'var(--surface)' }} />
+    <article className="connection-card connection-card--skeleton">
+      <div className="card-avatar" style={{ background: 'var(--color-surface-strong)' }} />
       <div className="card-content">
         <div className="card-header">
           <div className="card-info">
-            <div style={{ height: '24px', width: '60%', background: 'var(--surface)', borderRadius: 'var(--radius)' }} />
-            <div style={{ height: '14px', width: '40%', background: 'var(--surface)', borderRadius: 'var(--radius)', marginTop: '4px' }} />
+            <div style={skeletonBar(24, '60%')} />
+            <div style={{ ...skeletonBar(14, '40%'), marginTop: '4px' }} />
           </div>
-          <div className="card-status" style={{ background: 'var(--surface)' }} />
+          <div className="card-status" style={{ background: 'var(--color-surface-strong)' }} />
         </div>
-        <div style={{ height: '40px', background: 'var(--surface)', borderRadius: 'var(--radius)' }} />
-        <div style={{ height: '36px', background: 'var(--surface)', borderRadius: 'var(--radius)', width: '50%' }} />
+        <div style={skeletonBar(40, '100%')} />
+        <div style={skeletonBar(36, '50%')} />
       </div>
     </article>
   );
@@ -35,25 +41,19 @@ function SkeletonCard() {
 
 function EmptyState({ onConnect }: { onConnect: () => void }) {
   return (
-    <div className="connections-empty">
+    <div className="empty-state">
       <div className="connections-empty-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
       </div>
-      <h3 className="connections-empty-title">No connections yet</h3>
-      <p className="connections-empty-text">
-        Connect your social accounts to publish content directly from AiClip.
-      </p>
+      <h2 className="empty-state-title">No connections yet</h2>
       <button
         type="button"
         onClick={onConnect}
         className="btn btn-primary"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-        </svg>
-        Connect your first account
+        Connect account
       </button>
     </div>
   );

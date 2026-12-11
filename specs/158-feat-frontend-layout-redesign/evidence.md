@@ -165,3 +165,172 @@ Per AGENTS.md §14 and §15, all mandatory verification has been performed:
 Decision: APPROVE
 
 Required corrective actions: none — all resolved.
+
+## 15. Screenshot revision (visual QA follow-up)
+
+The 22 screenshots at the repository root were stale: they were captured
+with feature token files leaking global `:root` variables, so headings such
+as "Turn long video into short clips" rendered in `#F1F5F9` on `#f7f9fa`
+(measured contrast ratio **1.04**, effectively invisible).
+
+### Root cause
+
+`src/features/{auth,social,social-publish}/design-tokens.css` declared global
+`:root` variables and global element/component rules (`.btn-primary`, labels,
+headings). Because they are imported by feature components, they overrode the
+global token system on every page. The global tokens define near-white ink for
+a dark ground, while the leaked feature tokens supplied a light ground, so
+headings and several labels lost contrast. Accent colour was likewise
+inconsistent (teal, lime, and blue appeared on different screens).
+
+### Fix (TDD)
+
+- RED: added `apps/web/e2e/visual-contrast.spec.ts` asserting WCAG AA heading
+  contrast (>= 4.5) at all three viewports. Before the fix the hero failed at
+  1.04.
+- GREEN: scoped the three feature token files to their page roots
+  (`.auth-page`, `.social-page`, `.publish-list`); switched the light-page
+  social status styles and auth form labels to their own tokens so they no
+  longer consume the dark-theme `--color-*` variables. After the fix all 6
+  contrast checks pass at 390x844, 768x1024 and 1440x900.
+- REFACTOR: no further changes; contrast checks stayed green.
+
+### Screenshot regeneration
+
+All 22 root screenshots were recaptured from the settled UI (entrance
+animations completed, real Laravel session, created project) at the required
+viewports: hero (4), auth (2), media (3), Image Studio (4), Review Clips (4),
+Social Connections (5 including the connect modal). They now show legible
+headings, consistent accents, and readable empty states.
+
+### Residual gaps (unchanged, for Planner follow-up)
+
+- Imagery floor still unmet (1 of >=4 real pictures).
+- `SocialConnections.test.tsx > opens modal on connect click` and E2E T.4
+  still look for a button named `/connect account/i` while the component
+  renders "Connect your first account". This is a pre-existing test/component
+  mismatch not introduced by the screenshot revision.
+- One native `Choose File` control keeps the browser default styling.
+
+## 16. App-screen polish pass (authorized continuation of issue #158)
+
+A second navigation at 1440x900 and 390x844 covered register, dashboard,
+create-project, media, review, Image Studio, Social, the connect modal and
+publishes. The `design-taste-frontend` app-screen rules, the Web Interface
+Guidelines and `inspect.mjs --app` were applied to the rendered screens.
+
+### Measured problems (before)
+
+- Dashboard and Review: no `h1` (`inspect --app` `no-title` FAIL).
+- Publishes: no `h1` and an empty state with no frame or action.
+- Social: supporting text 2.4:1 (`#94a3b8` on `#f7f9fa`) — `contrast` FAIL.
+- Social `h1` at 96px, outside the 18–32px app-screen range.
+- Emoji `☰` in the header at tablet/phone (`emoji` FAIL).
+- A duplicate `@media (max-width: 1024px) .sidebar` rule prevented the mobile
+  drawer from opening; icon-only sidebar buttons lost their accessible names.
+- `font-fallback`: Inter and Switzer were declared but loaded from blocked
+  external CDNs.
+- Lint: 21 FAIL / 31 WARN (placeholder data, emoji, gradient, mono, shadows).
+- E2E: T.1 expected a hero image that did not exist; T.4 expected a button name
+  that did not match the component.
+
+### TDD
+
+- RED: `apps/web/e2e/app-screen-polish.spec.ts` asserted dashboard/publishes
+  titles, app-sized social `h1` with AA description contrast, and a drawn
+  navigation icon. All 4 failed before the fix.
+- GREEN: added the missing `h1`s and framed empty states; replaced the emoji
+  with an inline SVG; scoped `--page-description-ink`/`--page-title-ink` on the
+  social page and capped the title at 28px; fixed the duplicate sidebar rule,
+  closed the drawer on navigation and gave icon-only buttons `aria-label`s;
+  self-hosted Inter in `public/fonts/` as the single face; added
+  `color-scheme`/`theme-color`; corrected `...` → `…`, `type="url"`, and the
+  connect button label; aligned component and test expectations.
+- REFACTOR: no behavioural changes after GREEN; all suites stayed green.
+
+### Verification
+
+- Vitest: 490/490 passed.
+- Playwright layout-redesign T.1–T.6: 18/18 passed at 390x844, 768x1024,
+  1440x900 (previously 2 failures on desktop and 10 on compact viewports).
+- `npm run build`: passed; self-hosted font copied into `dist/fonts/`.
+- Full E2E and latest lint/inspector results are recorded in the final report
+  of this continuation.
+
+## 17. Full-suite green pass (final continuation of issue #158)
+
+### Scope of this pass
+
+Restore the complete Playwright suite (previously 86 failures) to green
+without weakening the authorized redesign behaviour, fix the defects this
+pass uncovered, and record final verification.
+
+### Environment fix (root cause of most failures)
+
+- The local Laravel environment ran with the production rate limit
+  (5/min), while `playwright.config.ts` expects `APP_ENV=testing`
+  (60/min). `node_modules/.aiclip-qa/restore-env.sh` now starts the API
+  with the Playwright environment (`APP_ENV=testing`,
+  `QUEUE_CONNECTION=sync`, `SESSION_DRIVER=cookie`, …), clears the cache
+  to reset throttle counters, and forces `VITE_API_BASE_URL=` (empty) so
+  Vite serves the app through its `/api` dev proxy instead of a dead
+  CloudShell URL that returned 404 on `/api/v1/health`.
+
+### Obsolete specs realigned to the authorized redesign
+
+- Auth helpers (`registerUser`) now gate on the authenticated shell by
+  waiting for the header toggle, opening the compact drawer, and asserting
+  the Log out button is inside the viewport; a shared
+  `openNavigationIfCompact` helper waits for the shell to boot before
+  opening the drawer (verified with a probe script at 390/768).
+- `auth.spec.ts`, `projects.spec.ts`, `media.spec.ts`, `clip-review.spec.ts`,
+  `image-studio.spec.ts`: guest flows navigate to `/login` (the landing at
+  `/` is the marketing hero), project creation goes through
+  `/projects/create`, and the removed project tabs are replaced by the
+  sidebar navigation (`Review Clips`, `Media`, `Image Studio`) plus
+  `Back to projects`/`Back to project media` controls.
+- `app-screen-polish.spec.ts`: the unified system header carries the
+  divider rule instead of `.page-header-description`; contrast is now
+  asserted on `h1.dashboard-title`.
+- `image-studio.spec.ts`: gallery assertion scoped to the
+  `Generated images` list (the sidebar also renders list items) and the
+  preview `naturalWidth` check polls instead of reading once, which raced
+  on the mobile viewport.
+
+### Defect found and fixed: project pages never loaded the project name
+
+- Symptom (E2E + unit): the `h1` on `/projects/:id/media`,
+  `/projects/:id/review` and `/projects/:id/image-studio` always rendered
+  the fallback `Project` instead of the project name.
+- Root cause: all three containers call `useProjects()`, whose state is
+  per-instance, but never called `fetchProjects()`, so `projects` was
+  always empty.
+- TDD: added `MediaPage.test.tsx`, `ReviewPageContainer.test.tsx`,
+  `ImageStudioPage.test.tsx` asserting the `h1` shows the API project name.
+  RED: 3/3 failed on the assertion (fallback heading rendered). GREEN:
+  each container fetches the project list on mount via a stable
+  `useEffect`; 3/3 passed.
+
+### User identity restored in the sidebar (TDD)
+
+- The redesign had accidentally dropped the "Signed in as {name}" block
+  that E2E specs rely on. `Sidebar.test.tsx` (3 tests) went RED on the
+  missing identity text, then the optional `user` prop, the
+  `.sidebar-user` footer block and its CSS brought it to GREEN; the
+  identity block renders only when the drawer is open.
+
+### T.7 card typography (TDD)
+
+- RED: reverting the `overflow-wrap`/media-query rules reproduced the
+  mid-word break (`@aiclip.studio` split between `u` and `d`).
+  GREEN: restored; 3/3 viewports pass.
+
+### Final verification
+
+- Playwright full suite: **126/126 passed** (5.7m), including
+  layout-redesign T.1–T.7 at 390x844, 768x1024 and 1440x900.
+- Vitest: **495/495 passed** (37 files).
+- `tsc --noEmit`: exit 0. `npm run lint`: exit 0 (32 warnings, all
+  pre-existing at HEAD).
+- `npm run build`: passed (CSS 95.50 kB / gzip 12.37 kB).
+- Tailwind-utility audit: **0 orphan utilities** missing CSS rules.

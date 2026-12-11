@@ -53,7 +53,7 @@ export function MediaListItem({ media, onDelete }: MediaListItemProps) {
               className="btn btn-danger delete-confirm-button"
               aria-label={`Confirm delete ${media.original_name}`}
             >
-              {deleting ? 'Deleting...' : 'Yes, delete'}
+              {deleting ? 'Deleting…' : 'Yes, delete'}
             </button>
             <button
               onClick={() => setConfirming(false)}
