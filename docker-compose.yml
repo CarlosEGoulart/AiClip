@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: aiclip-postgres
+    restart: unless-stopped
     ports:
       - "5432:5432"
     environment:
@@ -9,7 +10,7 @@ services:
       POSTGRES_USER: aiclip
       POSTGRES_PASSWORD: secret
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - "${AICLIP_DATA_DIR:-$HOME/.aiclip/pgdata}:/var/lib/postgresql/data"
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U aiclip -d aiclip" ]
       interval: 5s
@@ -19,6 +20,7 @@ services:
   minio:
     image: pgsty/minio:latest
     container_name: aiclip-minio
+    restart: unless-stopped
     ports:
       - "9000:9000"
     environment:
@@ -52,5 +54,4 @@ services:
         echo 'MinIO bucket initialized successfully'
 
 volumes:
-  pgdata:
   miniodata:

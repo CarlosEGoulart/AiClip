@@ -215,6 +215,19 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
+### Database persistence
+
+PostgreSQL data is stored in `$HOME/.aiclip/pgdata`, a host directory that survives container removal and environment recreation. To override the location, set the `AICLIP_DATA_DIR` environment variable before running `docker compose up`.
+
+Handle volumes carefully:
+
+- `docker compose down` preserves the data.
+- `docker compose down -v` and `docker volume prune` destroy it. Never use them locally.
+
+`POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` in `docker-compose.yml` are applied only the first time the data directory is initialized. Changing them later has no effect on an existing database; change the credentials inside PostgreSQL instead.
+
+The Docker `postgres` container is the single source of truth for port 5432. The native host PostgreSQL server must remain stopped (`sudo service postgresql stop`) — a running native server blocks the container from binding 5432 and silently serves an empty database.
+
 ## Documentation Index
 
 | File | Purpose |
