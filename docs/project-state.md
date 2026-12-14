@@ -168,6 +168,23 @@ Verification: backend Pest 1714 tests (1694 passed, 20 skipped, 0 failed),
 Vitest 372 passed, Playwright E2E 102 passed at 390x844/768x1024/1440x900,
 lint/build clean, governance OK.
 
+Frontend Layout Redesign (Issue #158 / PR #162, merged and closed): unified
+every React screen with the Projects dashboard layout system (`.dashboard`,
+`.dashboard-header` divider, `.dashboard-title`, `<h1>` as first header
+child); `/connections` renders as `<section className="dashboard
+social-connections">`; hero moved to `/` and the create form to
+`/projects/create`; feature tabs replaced by side navigation with a
+compact-viewport drawer helper. Obsolete E2E specs realigned to the
+authorized redesign behavior; `MediaPage`/`ReviewPageContainer`/
+`ImageStudioPage` now call `fetchProjects()` so page titles show the real
+project name (TDD: 3 RED tests → GREEN). Verification: tsc 0, lint 0
+errors, Vitest 495/495, Playwright 126/126 at 390x844/768x1024/1440x900,
+Pest 2022 passed / 20 skipped / 0 failed, Tailwind class audit 0 orphans,
+console clean (only expected 401 `GET /auth/me`). Backend files are
+byte-identical to master: a composer pin and a weakened
+`GenerateImageEndpointTest` assertion introduced during the issue were
+flagged out of scope by the Tester and reverted in `ee02d65`.
+
 M9 Follow-up — Design System Application & Direct Access (Issue #118 follow-up):
 Applied `design-taste-frontend` skill art direction to Auth pages (Login/Register)
 and Social Connections page. Auth: "Quiet Instrument" direction with column-on-one-line
@@ -201,8 +218,7 @@ runtime does not allow local execution of `tests/governance/pr_enforcement.py`
 caches must never be staged.
 
 CI RESOLVED: Issue #123 (M14 Production Hardening) CI failures resolved.
-PR #141 CI green — all checks passed (governance, Frontend CI, Backend CI,
-E2E CI). Ready for merge via scripts/merge_gate.py.
+PR #141 merged and issue #123 closed (2026-11-15).
 
 Backend SocialPublish fix (#142): `SocialConnectionFactory::connected()`
 now sets `access_token`/`refresh_token` so publish jobs reach `published`
@@ -217,26 +233,22 @@ duplicate registration test logs out before switching to register view.
 
 # Current Milestone
 
-M0–M9 completed. M14 — Production Hardening (Issue #123) is implemented,
-Tester-approved, PR #141 CI green and mergeable.
-M9 — Social Connection Framework (Issue #118): backend Pest suite 1714 tests
-(1694 passed, 20 skipped, 0 failed), Vitest 372 passed, Playwright E2E 102
-passed at 3 viewports, lint/build clean. PR #130 merged via scripts/merge_gate.py.
-Issue #118 closed.
+M0–M9 completed. M14 — Production Hardening (Issue #123): merged via
+PR #141 and closed. Frontend Layout Redesign (Issue #158): merged via
+PR #162 (2026-12-11), Tester-approved, CI green, issue closed; React
+screens now share the Projects dashboard layout system.
 
 # Next Architectural Goal
 
-Merge PR #141 via scripts/merge_gate.py and close issue #123. After that,
-M8 AI Image Studio remaining slices and M7 remaining slices require separate
-explicit authorization and are not active.
+No active issue. The next implementation issue requires explicit
+authorization. Remaining candidate slices (not active): M8 AI Image
+Studio — a real model-backed image generation provider behind the
+`ImageGenerationProvider` seam, image deletion, batch generation, image
+editing; M7 — approval-driven downstream actions, editor integrations,
+publishing hooks; M6.2+ — multi-candidate batch rendering, render
+profiles beyond `vertical_v1`. All require separate explicit
+authorization.
 
-M8 — AI Image Studio continues beyond Slice 2: remaining slices (a real
-model-backed image generation provider behind the `ImageGenerationProvider`
-seam, image deletion, batch generation, image
-editing) require separate explicit authorization and are not active. M7
-remaining slices (approval-driven downstream actions, editor integrations,
-publishing hooks) and M6.2+ enhancements (multi-candidate batch rendering,
-render profiles beyond `vertical_v1`) likewise remain future work, not
-active, and not implemented. A standalone queue-consuming Python service
+A standalone queue-consuming Python service
 remains a future architectural evolution, not the current CLI execution
 topology.
