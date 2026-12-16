@@ -187,3 +187,43 @@ All applicable items are satisfied:
 | Scope narrowing | ✅ (was `Domain=127.0.0.1` rejected on `localhost`; now host‑scope accepted on all local origins) |
 
 ---
+
+## Known Pre-existing Flaky Test (CI, Unrelated to This Change)
+
+**CI rerun observation:** The `tests` job (Pest) failed on a second CI run with:
+
+```
+FAILED Tests\Feature\Social\SocialConnectionControllerTest > GET /api/v1/social/connections (line 113)
+Failed asserting that two strings are identical.
+-'youtube'
++'instagram'
+   at tests/Feature/Social/SocialConnectionControllerTest.php:113
+Tests: 1 failed, 20 skipped, 2020 passed (8794 assertions)
+```
+
+The `tests` job had **passed** on the previous CI run of the same code (commit `ec3834e`), and it passes locally in isolation (3/3 consecutive runs of `--filter="returns user connections"`).
+
+**Orchestrator independent analysis (verified by code inspection):**
+
+1. **Controller query:** `SocialConnectionController::index` at `apps/api/app/Http/Controllers/Api/V1/SocialConnectionController.php:30` does `orderByDesc('created_at')` with no tie-breaker.
+
+2. **Column precision:** The `social_connections.created_at` column comes from `$table->timestamps()` in migration `2026_10_22_165530_create_social_connections_table.php:36`. The PostgreSQL database has `datetime_precision = 0` (second precision), meaning `created_at` is stored without fractional seconds.
+
+3. **Root cause:** The test at `apps/api/tests/Feature/Social/SocialConnectionControllerTest.php:105-117` creates two factory rows:
+   - `SocialConnection::factory()->for($this->user)->connected()->create(['platform' => 'youtube'])`
+   - `SocialConnection::factory()->for($this->user)->connected()->create(['platform' => 'instagram'])`
+   
+   When both rows receive the exact same `created_at` timestamp (common with second precision), PostgreSQL's `ORDER BY created_at DESC` produces an **unstable** ordering for equal keys. The row order can flip between test runs, causing `data.0.platform` to be either `'youtube'` or `'instagram'` intermittently.
+
+4. **Evidence this branch cannot cause it:** `git diff master...HEAD --stat` touches **no API application code, no migration, no model, and no social-connection test**. The new files for this issue (`session-host.spec.ts`, `SessionCookieDomainTest.php`, config changes) do not affect the social connections table, the controller query, or the test timing.
+
+5. **Pre-existing condition:** This flaky test exists on master untouched — `git log master --oneline -- apps/api/tests/Feature/Social/SocialConnectionControllerTest.php` shows it was present before this issue. The test previously passed by luck when factory rows happened to get different timestamps, but the intermittent failure mode is a known instability of second-precision timestamps with `orderByDesc` without a tie-breaker.
+
+**Recommended follow-up for future Planner issue:**
+- Add a deterministic tie-breaker to the controller query: `orderByDesc('created_at')->orderByDesc('id')` — this ensures consistent ordering when `created_at` values are equal.
+- Alternatively, use microsecond-precision timestamps (`$table->timestamp(precision: 6)`) if the application requires higher temporal resolution.
+- Consider adding a database index or constraint that enforces ordering, or modify the test to assert without relying on insertion order (e.g., `assertJsonContains` on both platforms regardless of order).
+
+**Pass/fail history:** The `tests` job PASSED on the first CI run of commit `ec3834e` (the implementation commit for this issue). The flaky failure appeared on a **second** CI run after the evidence was generated, demonstrating its pre-existing non-deterministic nature. It is not caused by any change in this branch.
+
+---
