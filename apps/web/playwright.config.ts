@@ -3,6 +3,10 @@ import { defineConfig } from '@playwright/test'
 const API_HOST = 'http://127.0.0.1:8000'
 const WEB_HOST = 'http://127.0.0.1:5173'
 
+// The session-host spec runs once against the localhost origin only. The
+// existing viewport projects ignore it so the suite size does not grow.
+const SESSION_HOST_SPEC = /session-host\.spec\.ts$/
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60000,
@@ -28,7 +32,10 @@ export default defineConfig({
         MEDIA_DISK: 'local',
         SESSION_DRIVER: 'cookie',
         SESSION_LOTTERY: '0',
-        SESSION_DOMAIN: '127.0.0.1',
+        // The session cookie must stay host-scoped here (no Domain attribute):
+        // a pinned domain makes the browser reject the cookie whenever the app
+        // is opened through another local hostname, and the next authenticated
+        // request returns 401.
       },
     },
     {
@@ -38,21 +45,34 @@ export default defineConfig({
       timeout: 120000,
       env: {
         VITE_API_BASE_URL: '',
+        VITE_API_PROXY_TARGET: API_HOST,
       },
     },
   ],
   projects: [
     {
       name: 'mobile',
+      testIgnore: SESSION_HOST_SPEC,
       use: { browserName: 'chromium', viewport: { width: 390, height: 844 } },
     },
     {
       name: 'tablet',
+      testIgnore: SESSION_HOST_SPEC,
       use: { browserName: 'chromium', viewport: { width: 768, height: 1024 } },
     },
     {
       name: 'desktop',
+      testIgnore: SESSION_HOST_SPEC,
       use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: 'desktop-localhost',
+      testMatch: SESSION_HOST_SPEC,
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1440, height: 900 },
+        baseURL: 'http://localhost:5173',
+      },
     },
   ],
 })
