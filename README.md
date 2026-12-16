@@ -228,6 +228,14 @@ Handle volumes carefully:
 
 The Docker `postgres` container is the single source of truth for port 5432. The native host PostgreSQL server must remain stopped (`sudo service postgresql stop`) — a running native server blocks the container from binding 5432 and silently serves an empty database.
 
+### Local session cookie
+
+`http://localhost:5173` and `http://127.0.0.1:5173` are equivalent local origins. Both work, and the app behaves identically on either one.
+
+The local session cookie is host-scoped on purpose. Keep `SESSION_DOMAIN=null` in `apps/api/.env` and never pin a fixed session domain locally. A pinned domain makes the browser reject the cookie on a different local hostname, so the next authenticated request fails with HTTP 401 immediately after login and the UI reports "Your session has expired".
+
+The dev proxy target can be changed without editing source through the `VITE_API_PROXY_TARGET` environment variable. Its default is `http://127.0.0.1:8000`.
+
 ## Documentation Index
 
 | File | Purpose |
