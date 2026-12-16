@@ -227,3 +227,50 @@ The `tests` job had **passed** on the previous CI run of the same code (commit `
 **Pass/fail history:** The `tests` job PASSED on the first CI run of commit `ec3834e` (the implementation commit for this issue). The flaky failure appeared on a **second** CI run after the evidence was generated, demonstrating its pre-existing non-deterministic nature. It is not caused by any change in this branch.
 
 ---
+
+## Second Known Pre-existing Flaky Test (CI, Unrelated to This Change)
+
+**CI rerun observation:** A Vitest job failed once with:
+
+```
+FAIL src/__tests__/Auth.test.tsx > root provider, forms and HTTP integration (F1–F3) > keeps shell and identity during pending logout and after 429 failure
+TestingLibraryElementError: Unable to find role="alert"
+Test Files  1 failed | 37 passed (38)
+Tests       1 failed | 496 passed (497)
+```
+
+The failure is at `Auth.test.tsx:219`:
+```
+expect(await screen.findByRole('alert')).toHaveTextContent(failure === 'network' ? /connection/i : failure === 419 ? /session.*expired/i : failure === 429 ? /too many/i : /server/i);
+```
+
+This is the **same flake already recorded during issue #163 (PR #164)**, where it was registered as a known pre-existing intermittent failure in `Auth.test.tsx` (`Unable to find role="alert"`, around line 219).
+
+**Local reproduction:** Three consecutive isolated runs of `npx vitest run src/__tests__/Auth.test.tsx` in `apps/web` returned:
+- Run 1: `27 passed` (all green)
+- Run 2: `27 passed` (all green)
+- Run 3: `1 failed | 26 passed` (the alert-role flake)
+
+**Branch cannot cause it:** This branch's diff (`git diff master...HEAD`) touches **no file under `apps/web/src/features/auth/`** and **no `Auth.test.tsx`**. The web changes are limited to:
+- `vite.config.ts` — dev proxy configuration (not used by Vitest)
+- `playwright.config.ts` — session domain removal (not used by Vitest)
+- `src/__tests__/dev-server-config.test.ts` — new config invariant test
+- `e2e/session-host.spec.ts` — new Playwright regression spec
+- Config env changes (`SESSION_DOMAIN=null`, `VITE_API_PROXY_TARGET`)
+- Documentation and specification files
+
+The failing test exercises the pending-logout/429 alert rendering path in the authentication hook, which this issue does not modify. The test creates a logout, sets up a rejection/resolve callback, and immediately asserts on `screen.findByRole('alert')` — the alert may not have been rendered into the DOM yet when `findByRole` runs, causing the intermittent timeout.
+
+**Already registered:** This flaky test was already documented in issue #163 (PR #164) as a known pre-existing failure. The test files and authentication hook code predate this issue and are untouched by the current branch's changes.
+
+**Root cause:** The `screen.findByRole('alert')` call at line 219 times the alert's DOM insertion. The logout flow in the `App` component / `useAuth` hook may defer alert rendering (e.g., using `setTimeout` or async state updates), and the test's synchronous timing means sometimes the alert is present and sometimes not, depending on React's update scheduling.
+
+**Recommended follow-up for future Planner issue:**
+- Make the alert assertion deterministic by awaiting the alert explicitly: `await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(...))` instead of `expect(await screen.findByRole('alert'))…`
+- Or restructure the pending-logout flow to set alert state synchronously before the test's assertion point.
+- Add a `role="status"` with explicit text content as a more reliable alternative for transient messages.
+- Verify the fix by running 3+ isolated Vitest suites; the flake should resolve once the alert is guaranteed to be in the DOM before assertion.
+
+**Relation to issue #163:** This is the same flake that was recorded during issue #163. It is a pre-existing infrastructure/React-timing issue unrelated to the session cookie domain fix in issue #167.
+
+---
